@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { COMPANY_LINKS, PLANS, SITE_EMAIL, SOCIAL_LINKS } from "@/lib/siteContent";
 import { NewsletterForm } from "./NewsletterForm";
+import { BackToTop } from "./BackToTop";
 
 const link = (url: string | undefined) => url || "#";
 
@@ -51,12 +52,9 @@ function HeroScene() {
 export function HomePage() {
   return (
     <div className="pn-site">
-      {/* HERO */}
-      <section className="pn-hero-wrap">
-        <div className="pn-hero">
-          <HeroScene />
-          <div className="pn-hero-inner">
-            <nav className="pn-nav" aria-label="Main">
+      <header className="pn-header">
+        <div className="pn-header-inner">
+          <nav className="pn-nav" aria-label="Main">
               <Link href="/" className="pn-brand" aria-label="PulseNet home"><Logo />PulseNet</Link>
               <div className="pn-nav-links">
                 <a href="#" className="active">Home</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a>
@@ -66,6 +64,14 @@ export function HomePage() {
                 <Link href="/signup" className="pn-pill white">Start free</Link>
               </div>
             </nav>
+        </div>
+      </header>
+
+      {/* HERO */}
+      <section className="pn-hero-wrap">
+        <div className="pn-hero">
+          <HeroScene />
+          <div className="pn-hero-inner">
             <div className="pn-hero-copy">
               <span className="pn-tag light">Wi-Fi billing for hotspot businesses</span>
               <h1>Sell Wi-Fi That <br />Just Works.</h1>
@@ -202,6 +208,7 @@ export function HomePage() {
           </div>
         </div>
       </footer>
+      <BackToTop />
     </div>
   );
 }
