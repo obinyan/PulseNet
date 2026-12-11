@@ -74,7 +74,11 @@ export default function PlansPage() {
             <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
               <button className="btn inline ghost" onClick={() => openEdit(p)}>Edit</button>
               <button className="btn inline ghost" onClick={() => duplicatePlan(p.id)}>Duplicate</button>
-              <button className="linkbtn" onClick={() => { if (confirm(`Delete ${p.name}?`)) removePlan(p.id); }}>Delete</button>
+              {counts[p.id] ? (
+                <span className="muted plan-locked">Can&apos;t delete: {counts[p.id]} {counts[p.id] === 1 ? "voucher uses" : "vouchers use"} this plan. Turn it off instead.</span>
+              ) : (
+                <button className="linkbtn" onClick={() => { if (confirm(`Delete ${p.name}?`)) removePlan(p.id); }}>Delete</button>
+              )}
             </div>
           </div>
         ))}

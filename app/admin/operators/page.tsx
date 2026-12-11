@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Card } from "@/components/Cards";
+import { Card , showDetails } from "@/components/Cards";
 import { Chips, Empty, PageHead } from "@/components/ui";
 import { useAdmin } from "@/lib/admin-store";
 import { day } from "@/lib/format";
@@ -31,7 +31,7 @@ export default function OperatorsPage() {
                 <div><b>{o.business || "Unnamed"}</b></div><div>{o.name || "None"}</div><div style={{ overflowWrap: "anywhere" }}>{o.email || "None"}</div><div>{o.phone || "None"}</div><div>{day(o.createdAt)}</div>
                 <div><span className="pill">{o.status === "active" ? "Active" : "Suspended"}</span></div>
                 <div style={{ display: "flex", gap: 10 }}>
-                  <button className="linkbtn" onClick={() => setSel(o.id)}>View</button>
+                  <button className="linkbtn" onClick={() => { setSel(o.id); showDetails("operator-details"); }}>View</button>
                   <button className="linkbtn" onClick={() => setStatus(o.id, o.status === "active" ? "suspended" : "active")}>{o.status === "active" ? "Suspend" : "Activate"}</button>
                 </div>
               </div>
@@ -39,7 +39,7 @@ export default function OperatorsPage() {
           </div></div>
           {list.length === 0 && <Empty>{!ready ? "Loading operators…" : operators.length === 0 ? "No operators yet. They appear here when someone signs up." : "No operators match your filter."}</Empty>}
         </Card>
-        <Card title="Operator details">
+        <Card title="Operator details" id="operator-details">
           {cur ? (
             <>
               <div className="pline"><span className="muted">Business</span><span>{cur.business || "Unnamed"}</span></div>

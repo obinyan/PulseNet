@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, PulseIcon } from "../icons";
 import { SignOutButton } from "../SignOutButton";
+import { TableCards } from "../TableCards";
 
 const NAV = [
   { label: "Overview", href: "/admin", icon: "overview" },
@@ -18,6 +19,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const on = (h: string) => (h === "/admin" ? path === h : path.startsWith(h));
   return (
     <div className="stage">
+      <TableCards />
       <div className="orb" style={{ width: 520, height: 520, left: -120, bottom: -140, background: "#3b50c8" }} />
       <div className="orb" style={{ width: 420, height: 420, right: -60, top: -100, background: "#6a82ff", opacity: 0.8 }} />
       <div className="shell">

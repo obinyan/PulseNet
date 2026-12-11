@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Card, Item, Stat } from "@/components/Cards";
+import { Card, Item, Stat, showDetails } from "@/components/Cards";
 import { Chips, Empty, PageHead } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { money, when, day } from "@/lib/format";
@@ -38,13 +38,13 @@ export default function CustomersPage() {
               <div className="tb" key={c.id} style={{ gridTemplateColumns: cols }}>
                 <div><b>{c.name}</b><div className="muted" style={{ fontSize: 12 }}>{c.phone}</div></div><div>{c.device}</div><div>{c.lastVoucher || "None"}</div><div>{money(c.spent)}</div><div>{when(c.lastSeen)}</div>
                 <div><span className="pill">{c.status[0].toUpperCase() + c.status.slice(1)}</span></div>
-                <div><button className="linkbtn" onClick={() => setSel(c.id)}>View</button></div>
+                <div><button className="linkbtn" onClick={() => { setSel(c.id); showDetails("customer-details"); }}>View</button></div>
               </div>
             ))}
           </div></div>
           {list.length === 0 && <Empty>{customers.length === 0 ? "No customers yet. People appear here after they connect and use a voucher." : "No customers match your filter."}</Empty>}
         </Card>
-        <Card title="Customer details">
+        <Card title="Customer details" id="customer-details">
           {cur ? (
             <>
               <Item title={cur.name} sub={cur.phone} tag={cur.status} />

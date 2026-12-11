@@ -95,6 +95,8 @@ function Staff() {
 export default function SettingsView() {
   const slug = useSearchParams().get("s") ?? "business";
   const cur = SETTINGS_SECTIONS.find((x) => x.slug === slug) ?? SETTINGS_SECTIONS[0];
+  // Phones: keep the chosen section visible in the sideways-scrolling bar.
+  useEffect(() => { document.querySelector(".snav .nav.active")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [cur.slug]);
   return (
     <>
       <PageHead title="Settings" sub={cur.label} />

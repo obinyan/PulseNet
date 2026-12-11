@@ -1,6 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { exitLiveDemo, isLiveDemoBrowser } from "@/lib/liveDemo";
 import { dur, money } from "@/lib/format";
 import { effStatus, useStore, type Plan } from "@/lib/store";
 
@@ -12,6 +13,9 @@ export default function CustomerLoginPage() {
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
   const [ok, setOk] = useState<{ plan?: Plan; code: string } | null>(null);
+  const [demo, setDemo] = useState(false);
+  useEffect(() => { setDemo(isLiveDemoBrowser()); }, []);
+  const sampleCodes = demo ? vouchers.filter((v) => effStatus(v) === "unused").slice(0, 3).map((v) => v.code) : [];
 
   const b = settings.branding;
   const p = HEX.test(b.primary) ? b.primary : "#3b50c8", a = HEX.test(b.accent) ? b.accent : "#8ea0ff";
@@ -75,6 +79,20 @@ export default function CustomerLoginPage() {
               </section>
             )}
             {b.support && <p className="muted" style={{ textAlign: "center", fontSize: 13, margin: 0 }}>Need help? {b.support}</p>}
+            {demo && (
+              <section className="glass demo-portal" aria-label="Live demo">
+                <h2 style={{ font: "600 16px Inter,sans-serif", margin: "0 0 6px" }}>Live demo</h2>
+                <p className="muted" style={{ margin: "0 0 12px", fontSize: 13, lineHeight: 1.5 }}>This is the page a customer sees after joining CityLink WiFi. Tap a sample voucher code to try it.</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {sampleCodes.map((sample) => <button key={sample} type="button" className="btn inline ghost" style={{ height: 40 }} onClick={() => { setCode(sample); setErr(""); setOk(null); }}>{sample}</button>)}
+                  {sampleCodes.length === 0 && <span className="muted" style={{ fontSize: 13 }}>No unused vouchers left. Create a batch in the dashboard.</span>}
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
+                  <a className="btn inline" href="/dashboard" style={{ display: "inline-grid", placeItems: "center", textDecoration: "none" }}>Open the business dashboard</a>
+                  <button type="button" className="btn inline ghost" onClick={() => exitLiveDemo("/")}>Exit demo</button>
+                </div>
+              </section>
+            )}
           </>
         )}
       </div>

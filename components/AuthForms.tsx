@@ -1,15 +1,23 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field } from "./AuthShell";
+import { endLiveDemo, isLiveDemoBrowser } from "@/lib/liveDemo";
 
-export function LoginForm({ admin = false, registered = false, confirmationRequired = false, verified = false, notice = "" }: { admin?: boolean; registered?: boolean; confirmationRequired?: boolean; verified?: boolean; notice?: string }) {
+// Opening sign-in or sign-up ends the public live demo, so the real account flow is used.
+function useEndLiveDemo() {
+  useEffect(() => { if (isLiveDemoBrowser()) endLiveDemo(); }, []);
+}
+
+export function LoginForm({ admin = false, registered = false, confirmationRequired = false, verified = false, reset = false, notice = "" }: { admin?: boolean; registered?: boolean; confirmationRequired?: boolean; verified?: boolean; reset?: boolean; notice?: string }) {
+  useEndLiveDemo();
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [message] = useState(
-    verified ? "Email confirmed. Sign in with your email and password."
+    reset ? "Password updated. Sign in with your new password."
+      : verified ? "Email confirmed. Sign in with your email and password."
       : registered && confirmationRequired ? "Account created. Check your inbox and confirm your email before signing in."
         : registered ? "Your account is ready. Sign in with your email and password."
           : "",
@@ -45,14 +53,107 @@ export function LoginForm({ admin = false, registered = false, confirmationRequi
       {message && <p role="status" style={{ margin: "0 0 20px", fontSize: 13 }}>{message}</p>}
       <Field label="Email" name="email" type="email" required autoComplete="email" />
       <Field label="Password" name="password" password required autoComplete="current-password" />
+      <div className="forgot"><Link href="/forgot-password">Forgot password?</Link></div>
       {error && <p className="err" role="alert">{error}</p>}
       <button className="btn" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      {!admin && <a className="btn ghost demo-btn" href="/demo">Try the live demo</a>}
       {!admin && <div className="foot">New to PulseNet? <Link href="/signup" style={{ textDecoration: "underline" }}>Create an account</Link></div>}
     </form>
   );
 }
 
+export function ForgotPasswordForm() {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [expired, setExpired] = useState(false);
+  useEffect(() => { setExpired(new URLSearchParams(window.location.search).get("expired") === "1"); }, []);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    const form = new FormData(e.currentTarget);
+    try {
+      const response = await fetch("/api/auth/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: form.get("email") }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to send the reset email.");
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to send the reset email.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <div className="welcome">Reset your password</div>
+      <h2 className="login-title">Forgot password</h2>
+      {expired && !sent && <p role="status" style={{ margin: "0 0 20px", fontSize: 13 }}>That reset link has expired. Enter your email to get a new one.</p>}
+      {sent ? (
+        <p role="status" style={{ margin: "0 0 24px", fontSize: 15 }}>If an account uses that email, a reset link is on its way. Open it on this device to choose a new password.</p>
+      ) : (
+        <>
+          <Field label="Email" name="email" type="email" required autoComplete="email" />
+          {error && <p className="err" role="alert">{error}</p>}
+          <button className="btn" type="submit" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
+        </>
+      )}
+      <div className="foot"><Link href="/login" style={{ textDecoration: "underline" }}>Back to sign in</Link></div>
+    </form>
+  );
+}
+
+export function ResetPasswordForm() {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    const form = new FormData(e.currentTarget);
+    const password = String(form.get("password") || "");
+    if (password !== String(form.get("confirm") || "")) { setError("The two passwords do not match."); return; }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/auth/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to update the password.");
+      router.replace("/login?reset=1");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update the password.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <div className="welcome">Almost done</div>
+      <h2 className="login-title">New password</h2>
+      <Field label="New password" name="password" password required minLength={8} autoComplete="new-password" />
+      <Field label="Confirm new password" name="confirm" password required minLength={8} autoComplete="new-password" />
+      <div className="hint" style={{ margin: "-16px 0 24px" }}>Must be at least 8 characters</div>
+      {error && <p className="err" role="alert">{error}</p>}
+      <button className="btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Save new password"}</button>
+      <div className="foot"><Link href="/forgot-password" style={{ textDecoration: "underline" }}>Link expired? Get a new one</Link></div>
+    </form>
+  );
+}
+
 export function SignupForm() {
+  useEndLiveDemo();
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -95,6 +196,7 @@ export function SignupForm() {
       <div className="hint" style={{ margin: "-16px 0 24px" }}>Must be at least 8 characters</div>
       {error && <p className="err" role="alert">{error}</p>}
       <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
+      <a className="btn ghost demo-btn" href="/demo">Try the live demo first</a>
       <div className="foot">Already have an account? <Link href="/login">Login</Link></div>
     </form>
   );

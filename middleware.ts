@@ -1,7 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { DEMO_MODE, DEMO_ROLE_COOKIE } from "@/lib/demo";
+import { LIVE_DEMO_COOKIE } from "@/lib/liveDemo";
 
+// Who goes where:
+//   /            public website; signed-in hotspot businesses go to /dashboard, the PulseNet team to /admin
+//   /login /signup  hotspot businesses (owners, staff, agents)
+//   /dashboard   hotspot businesses only
+//   /admin       the PulseNet team only (its own sign-in page)
+//   /portal/...  Wi-Fi customers (no account; voucher login page of each hotspot)
+//   /demo        public live demo (lib/liveDemo.ts)
 export async function middleware(request: NextRequest) {
+  const requestPath = request.nextUrl.pathname;
+  if (request.cookies.get(LIVE_DEMO_COOKIE)?.value === "1") return liveDemoRouting(request);
+  if (requestPath.startsWith("/api/")) return NextResponse.next();
+  if (DEMO_MODE) return demoRouting(request);
+  // Home page with no sign-in cookie at all: show the website without asking Supabase.
+  if (requestPath === "/" && !request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return NextResponse.next();
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) {
@@ -45,6 +60,17 @@ export async function middleware(request: NextRequest) {
     return redirected;
   };
 
+  if (path === "/") {
+    // Signed in? Skip the website and open the right workspace.
+    if (!user) return response;
+    const { data: me } = await supabase.from("profiles").select("role,status").eq("id", user.id).maybeSingle();
+    if (me?.status !== "active") return response;
+    const destination = request.nextUrl.clone();
+    destination.search = "";
+    if (me.role === "super_admin") { destination.pathname = "/admin"; return redirectWithCookies(destination); }
+    if (["owner", "staff", "agent"].includes(me.role)) { destination.pathname = "/dashboard"; return redirectWithCookies(destination); }
+    return response;
+  }
   if (!needsOperator && !needsAdmin) return response;
   if (!user) {
     const destination = request.nextUrl.clone();
@@ -87,6 +113,34 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Local testing without Supabase keys (see lib/demo.ts): the demo login cookie decides who is signed in.
+function demoRouting(request: NextRequest) {
+  const role = request.cookies.get(DEMO_ROLE_COOKIE)?.value || "operator";
+  const path = request.nextUrl.pathname;
+  const needsOperator = path === "/dashboard" || path.startsWith("/dashboard/");
+  const needsAdmin = path.startsWith("/admin/");
+  const go = (pathname: string) => { const d = request.nextUrl.clone(); d.pathname = pathname; d.search = ""; return NextResponse.redirect(d); };
+  if (path === "/") return role === "out" ? NextResponse.next() : go(role === "admin" ? "/admin" : "/dashboard");
+  if (needsOperator && role === "out") return go("/login");
+  if (needsOperator && role === "admin") return go("/admin");
+  if (needsAdmin && role !== "admin") return go(role === "out" ? "/admin" : "/dashboard");
+  return NextResponse.next();
+}
+
+// Public live demo: the visitor is the sample business. The PulseNet team area and the
+// server API (real accounts, routers, payments) are closed to them.
+function liveDemoRouting(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/api/")) return NextResponse.json({ error: "This is not available in the live demo." }, { status: 403 });
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = "/dashboard";
+    destination.search = "";
+    return NextResponse.redirect(destination);
+  }
+  return NextResponse.next();
+}
+
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*"],
+  matcher: ["/", "/dashboard/:path*", "/admin/:path*", "/api/:path*"],
 };

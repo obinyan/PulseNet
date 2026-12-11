@@ -10,7 +10,7 @@ import Link from "next/link";
 
 
 export default function Overview() {
-  const { ready, routers, plans, vouchers, batches, sessions, payments } = useStore();
+  const { ready, routers, plans, vouchers, batches, sessions, payments, customers, agents } = useStore();
   const week = (ready ? buckets("7 days") : []).map((b) => ({ label: b.label, value: payments.filter((p) => p.status === "successful" && p.createdAt >= b.start && p.createdAt < b.end).reduce((n, p) => n + p.amount, 0) }));
   const today = payments.filter((p) => p.status === "successful" && p.createdAt >= new Date().setHours(0, 0, 0, 0)).reduce((n, p) => n + p.amount, 0);
   const online = routers.filter((r) => r.status === "online").length;
@@ -50,8 +50,14 @@ export default function Overview() {
         </Card>
       </div>
       <div className="grid g3 cards">
-        <Card title="Customers" href="/dashboard/customers" className="o-customers"><Empty>No customers yet</Empty></Card>
-        <Card title="Agents" href="/dashboard/agents" className="o-agents"><Empty>No agents yet</Empty></Card>
+        <Card title="Customers" href="/dashboard/customers" className="o-customers">
+          {customers.slice(0, 3).map((c) => <Item key={c.id} title={c.name} sub={c.phone || c.device} tag={c.status[0].toUpperCase() + c.status.slice(1)} />)}
+          {customers.length === 0 && <Empty>No customers yet</Empty>}
+        </Card>
+        <Card title="Agents" href="/dashboard/agents" className="o-agents">
+          {agents.slice(0, 3).map((a) => <Item key={a.id} title={a.name} sub={a.area || a.phone} tag={a.active ? "Active" : "Inactive"} />)}
+          {agents.length === 0 && <Empty>No agents yet</Empty>}
+        </Card>
         <Card title="Plans" href="/dashboard/plans" className="o-plans">
           {plans.slice(0, 3).map((p) => <Item key={p.id} title={p.name} sub={`${money(p.price)} · ${dur(p.duration, p.unit)}`} tag={`${p.speed} Mbps`} />)}
           {plans.length === 0 && <Empty>No plans yet</Empty>}

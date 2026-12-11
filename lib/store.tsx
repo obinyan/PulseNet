@@ -1,5 +1,7 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { DEMO_MODE, SAMPLE_CUSTOMERS, SAMPLE_PAYMENTS, SAMPLE_SESSIONS, demoStoreSeed } from "./demo";
+import { DEMO_STORE_KEY, LIVE_DEMO_HOURS, isLiveDemoBrowser } from "./liveDemo";
 
 export type Router = { id: string; name: string; site: string; brand: string; secret: string; status: "online" | "offline"; users: number; lastSeen: number | null; createdAt: number };
 export type Plan = { id: string; name: string; price: number; duration: number; unit: "hours" | "days"; speed: number; dataGb: number | null; devices: number; active: boolean; createdAt: number };
@@ -92,16 +94,40 @@ export const useStore = () => {
   if (!c) throw new Error("useStore outside StoreProvider");
   return c;
 };
+// Same as useStore, but returns null outside the operator dashboard (e.g. the admin area).
+export const useOptionalStore = () => useContext(C);
 
 // Front-end test store (browser localStorage). Replace with API calls when the backend exists.
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<Data>(EMPTY);
   const [ready, setReady] = useState(false);
+  const [sample, setSample] = useState(false);
+  const storeKey = useRef(KEY);
   useEffect(() => {
-    try { const raw = localStorage.getItem(KEY); if (raw) { const j = JSON.parse(raw); setData({ ...EMPTY, ...j, profile: { ...EMPTY.profile, ...(j.profile || {}) }, settings: Object.fromEntries(Object.keys(DEFAULT_SETTINGS).map((k) => { const key = k as keyof Settings; const dv = DEFAULT_SETTINGS[key]; const sv = (j.settings || {})[key]; return [k, Array.isArray(dv) ? sv ?? dv : { ...dv, ...(sv || {}) }]; })) as Settings }); } } catch {}
+    // Public live demo: keep the sample business under its own key so a real account's
+    // data saved in this browser is never touched. Fresh sample data after 24 hours.
+    if (isLiveDemoBrowser()) {
+      storeKey.current = DEMO_STORE_KEY;
+      setSample(true);
+      let startedAt = 0;
+      try { startedAt = Number(JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}").demoStartedAt) || 0; } catch {}
+      if (!startedAt || Date.now() - startedAt > LIVE_DEMO_HOURS * 3600000) localStorage.setItem(DEMO_STORE_KEY, JSON.stringify({ ...EMPTY, ...demoStoreSeed(), demoStartedAt: Date.now() }));
+    } else if (DEMO_MODE) setSample(true);
+    const KEY_NOW = storeKey.current;
+    if (DEMO_MODE && KEY_NOW === KEY) {
+      (window as unknown as { pulsenetDemo?: object }).pulsenetDemo = { reset() { localStorage.removeItem(KEY); window.location.reload(); }, empty() { localStorage.setItem(KEY, JSON.stringify(EMPTY)); window.location.reload(); } };
+      if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify({ ...EMPTY, ...demoStoreSeed() }));
+    }
+    try { const raw = localStorage.getItem(KEY_NOW); if (raw) { const j = JSON.parse(raw); setData({ ...EMPTY, ...j, profile: { ...EMPTY.profile, ...(j.profile || {}) }, settings: Object.fromEntries(Object.keys(DEFAULT_SETTINGS).map((k) => { const key = k as keyof Settings; const dv = DEFAULT_SETTINGS[key]; const sv = (j.settings || {})[key]; return [k, Array.isArray(dv) ? sv ?? dv : { ...dv, ...(sv || {}) }]; })) as Settings }); } } catch {}
     setReady(true);
   }, []);
-  useEffect(() => { if (ready) { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} } }, [data, ready]);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      const extra = storeKey.current === DEMO_STORE_KEY ? { demoStartedAt: Number(JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}").demoStartedAt) || Date.now() } : {};
+      localStorage.setItem(storeKey.current, JSON.stringify({ ...data, ...extra }));
+    } catch {}
+  }, [data, ready]);
 
   const addRouter: Ctx["addRouter"] = (i) => {
     const r: Router = { id: uid(), name: i.name, site: i.site, brand: i.brand, secret: rand(20, ALPHA.toLowerCase() + "23456789"), status: "offline", users: 0, lastSeen: null, createdAt: Date.now() };
@@ -127,7 +153,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return batch;
   };
   const value: Ctx = {
-    ...data, ready, sessions: [], customers: [], payments: [],
+    ...data, ready, sessions: (ready && sample ? SAMPLE_SESSIONS : []) as Session[], customers: (ready && sample ? SAMPLE_CUSTOMERS : []) as Customer[], payments: (ready && sample ? SAMPLE_PAYMENTS : []) as Payment[],
     addAgent: (a) => setData((d) => ({ ...d, agents: [{ ...a, id: uid(), active: true, createdAt: Date.now() }, ...d.agents] })),
     removeAgent: (id) => setData((d) => ({ ...d, agents: d.agents.filter((x) => x.id !== id) })),
     toggleAgent: (id) => setData((d) => ({ ...d, agents: d.agents.map((x) => (x.id === id ? { ...x, active: !x.active } : x)) })),

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon, PulseIcon } from "./icons";
 import { useSearch } from "./SearchProvider";
+import { NotificationsButton } from "./NotificationsButton";
 
 export function MobileHeader() {
   const { open } = useSearch();
@@ -18,7 +19,7 @@ export function MobileHeader() {
       <Link href="/dashboard" className="brand" style={{ margin: 0 }}><PulseIcon size={34} /><span className="wm">PulseNet</span></Link>
       <div className="row" style={{ gap: 10 }}>
         <button className="iconbtn" aria-label="Search" onClick={open}><Icon name="search" /></button>
-        <button className="iconbtn" aria-label="Notifications"><Icon name="bell" /></button>
+        <NotificationsButton />
       </div>
     </header>
   );

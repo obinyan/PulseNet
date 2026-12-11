@@ -3,6 +3,8 @@ import { SearchProvider } from "@/components/SearchProvider";
 import { MobileHeader } from "@/components/MobileHeader";
 import { StoreProvider } from "@/lib/store";
 import { MobileNav } from "@/components/MobileNav";
+import { TableCards } from "@/components/TableCards";
+import { DemoBanner } from "@/components/DemoBanner";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -15,10 +17,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Sidebar />
           <div className="content">
             <MobileHeader />
+            <DemoBanner />
             <main className="main">{children}</main>
           </div>
         </div>
         <MobileNav />
+        <TableCards />
       </div>
     </SearchProvider>
     </StoreProvider>

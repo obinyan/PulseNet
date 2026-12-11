@@ -1,12 +1,13 @@
 "use client";
 import { Icon } from "./icons";
+import { NotificationsButton } from "./NotificationsButton";
 
 export function PageHead({ title, sub, action }: { title: string; sub: string; action?: React.ReactNode }) {
   return (
     <div className="row page-head">
       <div><h1>{title}</h1><div className="muted" style={{ fontSize: 14, marginTop: 4 }}>{sub}</div></div>
       <div className="row">
-        <button className="iconbtn desk-only" aria-label="Notifications"><Icon name="bell" /></button>
+        <div className="desk-only"><NotificationsButton /></div>
         {action}
       </div>
     </div>

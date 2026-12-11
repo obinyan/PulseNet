@@ -31,7 +31,7 @@ export function BarChart({ data, format, tick = compact, height = 260, emptyText
       <svg width={w} height={height} style={{ display: "block", maxWidth: "100%" }} role="img" aria-label={`${label}. ${total === 0 ? emptyText : `Total ${format(total)}`}`} onMouseLeave={() => setHover(null)}>
         {[0, 1, 2, 3, 4].map((i) => {
           const v = (max * i) / 4;
-          return (<g key={i}><line x1={L} x2={w - R} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.16)" strokeDasharray={i ? "3 4" : undefined} /><text x={L - 8} y={y(v) + 4} textAnchor="end" fill="#d3d9ff" fontSize="11">{tick(v)}</text></g>);
+          return (<g key={i}><line x1={L} x2={w - R} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.16)" strokeDasharray={i ? "3 4" : undefined} /><text x={L - 8} y={y(v) + 4} textAnchor="end" fill="#d3d9ff" fontSize="12">{tick(v)}</text></g>);
         })}
         {data.map((d, i) => {
           const h = (ih * d.value) / max;
@@ -40,8 +40,8 @@ export function BarChart({ data, format, tick = compact, height = 260, emptyText
             <g key={i} onMouseEnter={() => setHover(i)} onClick={() => setHover(hover === i ? null : i)}>
               <rect x={L + band * i} y={T} width={band} height={ih} fill="transparent" />
               {d.value > 0 && <rect x={x} y={T + ih - h} width={bw} height={h} rx={Math.min(5, bw / 2)} fill={hover === i ? "#fff" : "rgba(255,255,255,.78)"} />}
-              {d.value > 0 && band >= 38 && <text x={x + bw / 2} y={T + ih - h - 6} textAnchor="middle" fill="#fff" fontSize="11" fontWeight="600">{tick(d.value)}</text>}
-              {i % step === 0 && <text x={L + band * i + band / 2} y={height - 8} textAnchor="middle" fill="#d3d9ff" fontSize="11">{d.label}</text>}
+              {d.value > 0 && band >= 38 && <text x={x + bw / 2} y={T + ih - h - 6} textAnchor="middle" fill="#fff" fontSize="12" fontWeight="600">{tick(d.value)}</text>}
+              {i % step === 0 && <text x={L + band * i + band / 2} y={height - 8} textAnchor="middle" fill="#d3d9ff" fontSize="12">{d.label}</text>}
               <title>{`${d.label}: ${format(d.value)}`}</title>
             </g>
           );

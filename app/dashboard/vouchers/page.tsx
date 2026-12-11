@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, Stat } from "@/components/Cards";
 import { Chips, Empty, FormField, PageHead } from "@/components/ui";
 import { effStatus, useStore, type Batch, type VStatus } from "@/lib/store";
@@ -19,10 +19,17 @@ export default function VouchersPage() {
   const [done, setDone] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(0);
 
   const planName = (id: string) => plans.find((p) => p.id === id)?.name ?? "Deleted plan";
   const count = (s: VStatus) => vouchers.filter((v) => effStatus(v) === s).length;
   const list = useMemo(() => vouchers.filter((v) => (filter === "All" || effStatus(v) === filter.toLowerCase()) && v.code.toLowerCase().includes(q.toLowerCase())), [vouchers, filter, q]);
+  // 25 codes per page, so a 500-code batch doesn't make one endless page.
+  const PAGE = 25;
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  useEffect(() => { setPage(0); }, [filter, q]);
+  const current = Math.min(page, pages - 1);
+  const shown = list.slice(current * PAGE, current * PAGE + PAGE);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setDone("");
@@ -96,7 +103,7 @@ export default function VouchersPage() {
       <Card title="All vouchers">
         <div className="scroll"><div style={{ minWidth: 560 }}>
           <div className="tb h" style={{ gridTemplateColumns: vc }}><div>Code</div><div>Plan</div><div>Status</div><div>Created</div><div /></div>
-          {list.slice(0, 200).map((v) => (
+          {shown.map((v) => (
             <div className="tb" key={v.code} style={{ gridTemplateColumns: vc }}>
               <div><b>{v.code}</b></div><div>{planName(v.planId)}</div>
               <div><span className="pill">{effStatus(v)[0].toUpperCase() + effStatus(v).slice(1)}</span></div><div>{day(v.createdAt)}</div>
@@ -105,7 +112,15 @@ export default function VouchersPage() {
           ))}
         </div></div>
         {list.length === 0 && <Empty>{vouchers.length === 0 ? "No vouchers yet." : "No vouchers match your filter."}</Empty>}
-        {list.length > 200 && <Empty>Showing the first 200 of {list.length}. Use search to find a code.</Empty>}
+        {list.length > PAGE && (
+          <div className="pager">
+            <span className="muted">Showing {current * PAGE + 1}–{Math.min(list.length, (current + 1) * PAGE)} of {list.length}</span>
+            <div className="row" style={{ gap: 8 }}>
+              <button className="btn inline ghost" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</button>
+              <button className="btn inline ghost" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next</button>
+            </div>
+          </div>
+        )}
       </Card>
     </>
   );
