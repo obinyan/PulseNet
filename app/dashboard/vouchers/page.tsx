@@ -17,6 +17,7 @@ export default function VouchersPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
@@ -36,9 +37,11 @@ export default function VouchersPage() {
     const n = Number(qty);
     if (!planId) return setError("Choose a plan.");
     if (!Number.isInteger(n) || n < 1 || n > 500) return setError("Quantity must be a whole number from 1 to 500.");
-    setError("");
-    const b = generate({ planId, qty: n, prefix: prefix.replace(/[^a-z0-9]/gi, "").slice(0, 4), name });
-    setDone(`Generated ${b.qty} vouchers in ${b.name}.`); setQty(""); setName("");
+    setError(""); setBusy(true);
+    generate({ planId, qty: n, prefix: prefix.replace(/[^a-z0-9]/gi, "").slice(0, 4), name })
+      .then((b) => { setDone(`Generated ${b.qty} vouchers in ${b.name}.`); setQty(""); setName(""); })
+      .catch((err) => setError((err as Error).message || "Could not generate vouchers."))
+      .finally(() => setBusy(false));
   };
   const batchCodes = (b: Batch) => vouchers.filter((v) => v.batchId === b.id).map((v) => v.code);
   const exportCsv = (b: Batch) => {
@@ -80,7 +83,7 @@ export default function VouchersPage() {
             {plans.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 13 }}><Link href="/dashboard/plans" style={{ textDecoration: "underline" }}>Create a plan</Link> first.</p>}
             {error && <p className="err" role="alert">{error}</p>}
             {done && <p style={{ margin: 0, fontSize: 13 }} role="status">{done}</p>}
-            <button className="btn inline" type="submit">Generate vouchers</button>
+            <button className="btn inline" type="submit" disabled={busy}>{busy ? "Generating…" : "Generate vouchers"}</button>
           </form>
         </Card></div>
         <Card title="Batches">

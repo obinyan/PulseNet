@@ -177,10 +177,22 @@ a{color:inherit}
 .item > div { min-width: 0; }
 
 /* Public live demo */
-.demo-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 16px;padding:12px 16px;border:1px solid rgba(255,255,255,.3);border-radius:16px;background:rgba(142,160,255,.22)}
+.demo-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0;padding:12px 16px;border:1px solid rgba(255,255,255,.3);border-radius:16px;background:rgba(142,160,255,.22)}
 .demo-banner p{margin:0;font-size:14px;line-height:1.45}
 .demo-banner-actions{display:flex;flex-wrap:wrap;gap:8px}
 .demo-banner-actions button,.demo-banner-link{min-height:38px;padding:0 14px;border:1px solid rgba(255,255,255,.4);border-radius:20px;background:transparent;color:#fff;font:600 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
 .demo-banner-actions button:hover,.demo-banner-link:hover{background:rgba(255,255,255,.12)}
 .demo-banner-actions .demo-banner-primary{border-color:#fff;background:#fff;color:var(--navy)}
 .btn.demo-btn{display:grid;place-items:center;margin-top:10px;text-decoration:none}
+.sync-notice{position:fixed;left:50%;bottom:24px;z-index:80;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(560px,calc(100vw - 32px));padding:12px 14px 12px 18px;border:1px solid rgba(255,170,185,.5);border-radius:14px;background:#3a1550;color:#fff;font:500 14px Inter,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.sync-notice button{flex:none;min-height:34px;padding:0 12px;border:1px solid rgba(255,255,255,.4);border-radius:18px;background:transparent;color:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
+@media (max-width:860px){.sync-notice{bottom:96px}}
+/* Admin: business detail */
+.biz-head{align-items:flex-start;gap:16px;flex-wrap:wrap}
+.biz-head h1{margin:0}
+.biz-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.biz-chips div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.06)}
+.biz-chips b{font-size:20px}
+.biz-chips span{font-size:12px}
+.pline{gap:12px}
+@media (max-width:520px){.biz-chips{grid-template-columns:repeat(3,minmax(0,1fr))}}

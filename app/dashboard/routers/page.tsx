@@ -1,8 +1,8 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, Stat } from "@/components/Cards";
 import { Chips, Empty, FormField, PageHead } from "@/components/ui";
-import { RADIUS_HOST, routerScript, useStore } from "@/lib/store";
+import { RADIUS_HOST, routerLoginPage, routerScript, useStore } from "@/lib/store";
 import { when } from "@/lib/format";
 
 const FILTERS = ["All", "Online", "Offline"] as const;
@@ -13,6 +13,7 @@ export default function RoutersPage() {
   const [q, setQ] = useState("");
   const [name, setName] = useState("");
   const [site, setSite] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [shown, setShown] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -24,16 +25,31 @@ export default function RoutersPage() {
   const current = routers.find((r) => r.id === shown);
   const cols = "1.6fr 1fr 1fr .9fr .6fr 1.1fr 1.4fr";
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setError("Enter a router name.");
-    setError("");
-    const r = addRouter({ name: name.trim(), site: site.trim(), brand: "MikroTik" });
-    setShown(r.id); setCopied(false); setName(""); setSite("");
+    setError(""); setBusy(true);
+    try {
+      const r = await addRouter({ name: name.trim(), site: site.trim(), brand: "MikroTik" });
+      setShown(r.id); setCopied(false); setName(""); setSite("");
+    } catch (err) {
+      setError((err as Error).message || "Could not add the router.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const [host, setHost] = useState("");
+  useEffect(() => setHost(window.location.host.split(":")[0]), []);
+  const downloadLogin = () => {
+    if (!current) return;
+    const blob = new Blob([routerLoginPage(current, window.location.origin)], { type: "text/html" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob); link.download = "login.html"; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
   const copy = async () => {
     if (!current) return;
-    try { await navigator.clipboard.writeText(routerScript(current, settings.routerDefaults)); setCopied(true); } catch { setCopied(false); }
+    try { await navigator.clipboard.writeText(routerScript(current, settings.routerDefaults, host)); setCopied(true); } catch { setCopied(false); }
   };
 
   return (
@@ -74,15 +90,18 @@ export default function RoutersPage() {
               <FormField label="Site or location"><input className="fi" value={site} onChange={(e) => setSite(e.target.value)} /></FormField>
               <FormField label="Brand"><select className="fi" defaultValue="MikroTik"><option>MikroTik</option><option disabled>More brands coming later</option></select></FormField>
               {error && <p className="err" role="alert">{error}</p>}
-              <button className="btn" type="submit">Add router</button>
+              <button className="btn" type="submit" disabled={busy}>{busy ? "Adding…" : "Add router"}</button>
             </form>
             {current && (
               <div className="fcol" style={{ marginTop: 16 }}>
                 <b style={{ fontSize: 14 }}>Setup script for {current.name}</b>
-                <pre className="code">{routerScript(current, settings.routerDefaults)}</pre>
+                <pre className="code">{routerScript(current, settings.routerDefaults, host)}</pre>
                 {RADIUS_HOST === "YOUR_SERVER_IP" && <p className="muted" style={{ fontSize: 12, margin: 0 }}>Set NEXT_PUBLIC_RADIUS_HOST in .env.local to your RADIUS server address.</p>}
                 <p className="muted" style={{ fontSize: 12, margin: 0 }}>Review before applying. Commands can differ between RouterOS versions.</p>
                 <button className="btn ghost" onClick={copy}>{copied ? "Copied" : "Copy script"}</button>
+                <b style={{ fontSize: 14, marginTop: 6 }}>Customer login page</b>
+                <p className="muted" style={{ fontSize: 12, margin: 0 }}>Download login.html and put it in the router’s hotspot folder (Winbox → Files → hotspot), replacing the old one. Customers then see your PulseNet login page.</p>
+                <button className="btn ghost" onClick={downloadLogin}>Download login.html</button>
               </div>
             )}
           </Card>

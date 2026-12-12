@@ -158,3 +158,37 @@ export const SAMPLE_PAYMENTS = [
 export const DEMO_SESSIONS = DEMO_MODE ? SAMPLE_SESSIONS : [];
 export const DEMO_CUSTOMERS = DEMO_MODE ? SAMPLE_CUSTOMERS : [];
 export const DEMO_PAYMENTS = DEMO_MODE ? SAMPLE_PAYMENTS : [];
+
+// Local testing (DEMO_MODE): a business detail page for the admin without Supabase.
+export function demoOperatorDetail(id: string) {
+  const o = db.operators.find((x) => x.id === id);
+  if (!o) return null;
+  const sample = id === OPERATOR_ID;
+  const seed = demoStoreSeed();
+  const owner = db.profiles.find((p) => p.operator_id === id && p.role === "owner");
+  const vouchers = { unused: 0, active: 0, used: 0, expired: 0, disabled: 0 } as Record<string, number>;
+  if (sample) seed.vouchers.forEach((v) => { vouchers[v.status as string] += 1; });
+  const paid = sample ? SAMPLE_PAYMENTS.filter((p) => p.status === "successful") : [];
+  const revenue = paid.reduce((t, p) => t + p.amount, 0);
+  return {
+    business: { id, name: o.business_name, email: o.email, phone: o.phone, country: "Nigeria", currency: "NGN", timezone: "Africa/Lagos", address: sample ? seed.profile.address : "", status: o.status, createdAt: new Date(o.created_at as string).getTime(), owner: owner ? { name: owner.full_name, email: owner.email || o.email, phone: o.phone } : null },
+    totals: {
+      routers: sample ? seed.routers.length : 0, routersOnline: sample ? seed.routers.filter((r) => r.status === "online").length : 0,
+      usersOnline: sample ? seed.routers.reduce((t, r) => t + r.users, 0) : 0, sessionsLive: sample ? SAMPLE_SESSIONS.length : 0,
+      customers: sample ? SAMPLE_CUSTOMERS.length : 0, plans: sample ? seed.plans.length : 0, plansActive: sample ? seed.plans.filter((p) => p.active).length : 0,
+      batches: sample ? seed.batches.length : 0, agents: sample ? seed.agents.length : 0, vouchers,
+      revenueTotal: revenue, revenue30d: revenue, revenueMonth: revenue, payments: paid.length,
+      lastPaymentAt: paid[0]?.createdAt ?? null, lastRouterSeenAt: sample ? seed.routers[0].lastSeen : null,
+    },
+    team: sample ? seed.team.map((t) => ({ id: t.id, name: t.name, email: t.email, role: t.role, status: t.status, joinedAt: t.createdAt, invited: t.status === "invited" })) : owner ? [{ id: owner.id, name: owner.full_name, email: owner.email || o.email, role: "owner", status: "active", joinedAt: new Date(o.created_at as string).getTime(), invited: false }] : [],
+    routers: sample ? seed.routers.map((r) => ({ id: r.id, name: r.name, site: r.site, brand: r.brand, status: r.status, users: r.users, lastSeen: r.lastSeen, ip: "", createdAt: r.createdAt })) : [],
+    plans: sample ? seed.plans.map((p) => ({ id: p.id, name: p.name, price: p.price, duration: p.duration, unit: p.unit, speed: p.speed, dataGb: p.dataGb, active: p.active })) : [],
+    payments: sample ? SAMPLE_PAYMENTS.map((p) => ({ id: p.id, reference: p.reference, gateway: "paystack", amount: p.amount, method: p.method.toLowerCase(), status: p.status, at: p.createdAt })) : [],
+    subscription: { plan: "Starter (₦5,000/month)", status: id === "op-4" ? "trial" : "active", renewsAt: now + 12 * DAY },
+    invoices: sample ? [{ id: "in-1", number: "PN-2026-0012", amount: 5000, status: "paid", issuedAt: ago(18), paidAt: ago(17) }] : [],
+    activity: sample ? [
+      { id: 2, action: "vouchers.generate", details: { quantity: 12 }, by: "Tolu Adeyemi", at: ago(2) },
+      { id: 1, action: "router.create", details: {}, by: "Tolu Adeyemi", at: ago(20) },
+    ] : [],
+  };
+}

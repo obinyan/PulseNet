@@ -5,6 +5,7 @@ import { StoreProvider } from "@/lib/store";
 import { MobileNav } from "@/components/MobileNav";
 import { TableCards } from "@/components/TableCards";
 import { DemoBanner } from "@/components/DemoBanner";
+import { SyncNotice } from "@/components/SyncNotice";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -17,8 +18,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Sidebar />
           <div className="content">
             <MobileHeader />
-            <DemoBanner />
-            <main className="main">{children}</main>
+            <main className="main"><DemoBanner />{children}<SyncNotice /></main>
           </div>
         </div>
         <MobileNav />

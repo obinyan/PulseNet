@@ -1,13 +1,21 @@
 "use client";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { exitLiveDemo, isLiveDemoBrowser } from "@/lib/liveDemo";
 import { dur, money } from "@/lib/format";
 import { effStatus, useStore, type Plan } from "@/lib/store";
+import { RealPortal } from "./RealPortal";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export default function CustomerLoginPage() {
+  const { ready, mode } = useStore();
+  if (!ready) return null;
+  return mode === "server" ? <Suspense fallback={null}><RealPortal /></Suspense> : <DemoPortal />;
+}
+
+// Live demo and local testing: vouchers are checked in this browser and the login is simulated.
+function DemoPortal() {
   const { routerKey } = useParams<{ routerKey: string }>();
   const { ready, settings, plans, vouchers, routers, setVoucherStatus } = useStore();
   const [code, setCode] = useState("");
