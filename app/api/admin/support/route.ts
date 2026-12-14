@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/siteOrigin";
 import { NextResponse } from "next/server";
 import { AdminError, requirePlatform } from "@/lib/adminData";
 import { adminFailed } from "@/lib/adminRoute";
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!/^\S+@\S+\.\S+$/.test(email)) throw new AdminError("This person has no valid email address.", 400);
     if (DEMO_MODE) return NextResponse.json({ sent: true });
-    const origin = process.env.APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : new URL(request.url).origin);
+    const origin = siteOrigin(request);
     const callback = new URL("/auth/callback", origin);
     callback.searchParams.set("next", "/reset-password");
     const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: callback.toString() });

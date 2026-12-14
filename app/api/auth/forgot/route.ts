@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/siteOrigin";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
@@ -9,9 +10,8 @@ export async function POST(request: Request) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!email) return NextResponse.json({ error: "Enter the email you signed up with." }, { status: 400 });
     const supabase = await createSupabaseServerClient();
-    const siteOrigin = process.env.APP_URL
-      || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : new URL(request.url).origin);
-    const callbackUrl = new URL("/auth/callback", siteOrigin);
+    const origin = siteOrigin(request);
+    const callbackUrl = new URL("/auth/callback", origin);
     callbackUrl.searchParams.set("next", "/reset-password");
     await supabase.auth.resetPasswordForEmail(email, { redirectTo: callbackUrl.toString() });
     return NextResponse.json({ sent: true });
