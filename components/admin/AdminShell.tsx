@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAdmin } from "@/lib/admin-store";
 import { Icon, PulseIcon } from "../icons";
 import { SignOutButton } from "../SignOutButton";
 import { TableCards } from "../TableCards";
@@ -9,10 +10,16 @@ import { TableCards } from "../TableCards";
 const NAV = [
   { label: "Overview", href: "/admin", icon: "overview" },
   { label: "Operators", href: "/admin/operators", icon: "customers" },
+  { label: "Routers", href: "/admin/routers", icon: "routers" },
+  { label: "Activity", href: "/admin/activity", icon: "reports" },
+  { label: "Support", href: "/admin/support", icon: "search" },
   { label: "Subscription plans", href: "/admin/plans", icon: "plans" },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
+  const { role } = useAdmin();
+  // Support staff do not manage PulseNet's own subscription plans.
+  const nav = NAV.filter((n) => role === "super_admin" || n.href !== "/admin/plans");
   const path = usePathname();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => { const on = () => setScrolled(window.scrollY > 4); on(); window.addEventListener("scroll", on, { passive: true }); return () => window.removeEventListener("scroll", on); }, []);
@@ -26,7 +33,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <aside className="glass side">
           <Link href="/admin" className="brand"><PulseIcon size={34} /><span className="wm">PulseNet</span></Link>
           <span className="pill" style={{ alignSelf: "flex-start", margin: "-12px 0 12px 4px" }}>Admin</span>
-          {NAV.map((n) => <Link key={n.href} href={n.href} className={`nav ${on(n.href) ? "active" : ""}`}><Icon name={n.icon} />{n.label}</Link>)}
+          {nav.map((n) => <Link key={n.href} href={n.href} className={`nav ${on(n.href) ? "active" : ""}`}><Icon name={n.icon} />{n.label}</Link>)}
           <div style={{ flex: 1, minHeight: 56 }} />
           <Link href="/dashboard" className="nav"><Icon name="routers" />Operator dashboard</Link>
           <SignOutButton />
@@ -38,8 +45,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <main className="main">{children}</main>
         </div>
       </div>
-      <nav className="glass mnav" aria-label="Admin">
-        {NAV.map((n) => <Link key={n.href} href={n.href} className={`tab ${on(n.href) ? "active" : ""}`}><Icon name={n.icon} />{n.label === "Subscription plans" ? "Plans" : n.label}</Link>)}
+      <nav className="glass mnav admin-mnav" aria-label="Admin">
+        {nav.map((n) => <Link key={n.href} href={n.href} className={`tab ${on(n.href) ? "active" : ""}`}><Icon name={n.icon} />{n.label === "Subscription plans" ? "Plans" : n.label}</Link>)}
         <SignOutButton variant="mobile" />
       </nav>
     </div>

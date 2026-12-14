@@ -1,4 +1,5 @@
 "use client";
+import { inviteLink } from "@/lib/inviteLink";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -6,6 +7,7 @@ import { Card } from "@/components/Cards";
 import { Empty, FormField, PageHead } from "@/components/ui";
 import { useStore, type Member, type Profile } from "@/lib/store";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
+import { Activity } from "./sections/Activity";
 import { Branding } from "./sections/Branding";
 import { Notifications } from "./sections/Notifications";
 import { Gateway } from "./sections/Gateway";
@@ -56,6 +58,11 @@ function Staff() {
   const [email, setEmail] = useState(""); const [name, setName] = useState(""); const [role, setRole] = useState<Member["role"]>("staff"); const [error, setError] = useState("");
   const cols = "1.5fr 1.5fr .9fr .9fr .7fr";
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  const [copied, setCopied] = useState("");
+  const copyInvite = async (to: string) => {
+    const link = inviteLink(to);
+    try { await navigator.clipboard.writeText(link); setCopied(`Invite link for ${to} copied.`); } catch { setCopied(`Invite link for ${to}: ${link}`); }
+  };
   return (
     <>
       <div className="grid g21 stack" style={{ alignItems: "start" }}>
@@ -65,7 +72,7 @@ function Staff() {
             {team.map((m) => (
               <div className="tb" key={m.id} style={{ gridTemplateColumns: cols }}>
                 <div><b>{m.name || "Unnamed"}</b></div><div>{m.email}</div><div><span className="pill">{cap(m.role)}</span></div><div><span className="pill">{cap(m.status)}</span></div>
-                <div><button className="linkbtn" onClick={() => { if (confirm(`Remove ${m.email}?`)) removeMember(m.id); }}>Remove</button></div>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>{m.status === "invited" && <button className="linkbtn" onClick={() => copyInvite(m.email)}>Copy invite link</button>}<button className="linkbtn" onClick={() => { if (confirm(`Remove ${m.email}?`)) removeMember(m.id); }}>Remove</button></div>
               </div>
             ))}
           </div></div>
@@ -78,7 +85,8 @@ function Staff() {
             <FormField label="Role"><select className="fi" value={role} onChange={(e) => setRole(e.target.value as Member["role"])}><option value="staff">Staff</option><option value="agent">Agent</option><option value="owner">Owner</option></select></FormField>
             {error && <p className="err" role="alert">{error}</p>}
             <button className="btn" type="submit">Add invite</button>
-            <p className="muted" style={{ margin: 0, fontSize: 12 }}>Invite emails are sent once the backend is connected.</p>
+            <p className="muted" style={{ margin: 0, fontSize: 12 }}>After adding the invite, use “Copy invite link” and send it to them by WhatsApp or email. They sign up with that email and join your team.</p>
+            {copied && <p role="status" style={{ margin: 0, fontSize: 13, overflowWrap: "anywhere" }}>{copied}</p>}
           </form>
         </Card>
       </div>
@@ -114,6 +122,7 @@ export default function SettingsView() {
           {cur.slug === "voucher-format" && <VoucherFormat />}
           {cur.slug === "billing" && <Billing />}
           {cur.slug === "security" && <Security />}
+          {cur.slug === "activity" && <Activity />}
           {cur.slug === "export" && <DataExport />}
         </div>
       </div>

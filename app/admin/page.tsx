@@ -13,6 +13,6 @@ export default async function AdminPage() {
   if (!user) return <AuthShell variant="login"><LoginForm admin /></AuthShell>;
 
   const { data: profile } = await supabase.from("profiles").select("role,status").eq("id", user.id).maybeSingle();
-  if (profile?.role === "super_admin" && profile.status === "active") return <AdminOverview />;
-  return <AuthShell variant="login"><LoginForm admin notice="You are signed in with an operator account. Sign in here with a super-admin account." /></AuthShell>;
+  if ((profile?.role === "super_admin" || profile?.role === "support") && profile.status === "active") return <AdminOverview />;
+  return <AuthShell variant="login"><LoginForm admin notice="You are signed in with an operator account. Sign in here with a PulseNet staff account." /></AuthShell>;
 }

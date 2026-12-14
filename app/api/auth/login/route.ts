@@ -27,12 +27,12 @@ export async function POST(request: Request) {
       }
     }
 
-    if (body.admin && profile.role !== "super_admin") {
+    if (body.admin && profile.role !== "super_admin" && profile.role !== "support") {
       await supabase.auth.signOut();
       return NextResponse.json({ error: "This account does not have administrator access." }, { status: 403 });
     }
 
-    return NextResponse.json({ redirectTo: profile.role === "super_admin" ? "/admin" : "/dashboard" });
+    return NextResponse.json({ redirectTo: profile.role === "super_admin" || profile.role === "support" ? "/admin" : "/dashboard" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to sign in.";
     return NextResponse.json({ error: message }, { status: 500 });

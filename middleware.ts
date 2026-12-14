@@ -67,7 +67,7 @@ export async function middleware(request: NextRequest) {
     if (me?.status !== "active") return response;
     const destination = request.nextUrl.clone();
     destination.search = "";
-    if (me.role === "super_admin") { destination.pathname = "/admin"; return redirectWithCookies(destination); }
+    if (me.role === "super_admin" || me.role === "support") { destination.pathname = "/admin"; return redirectWithCookies(destination); }
     if (["owner", "staff", "agent"].includes(me.role)) { destination.pathname = "/dashboard"; return redirectWithCookies(destination); }
     return response;
   }
@@ -97,13 +97,13 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (needsAdmin && profile.role !== "super_admin") {
+  if (needsAdmin && profile.role !== "super_admin" && profile.role !== "support") {
     const destination = request.nextUrl.clone();
     destination.pathname = "/dashboard";
     destination.search = "";
     return redirectWithCookies(destination);
   }
-  if (needsOperator && profile.role === "super_admin") {
+  if (needsOperator && (profile.role === "super_admin" || profile.role === "support")) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/admin";
     destination.search = "";

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { PulseIcon } from "./icons";
 
-export function Field({ label, type = "text", placeholder = "", name, password = false, required = false, minLength, autoComplete }: { label: string; type?: string; placeholder?: string; name: string; password?: boolean; required?: boolean; minLength?: number; autoComplete?: string }) {
+export function Field({ label, type = "text", placeholder = "", name, password = false, required = false, minLength, autoComplete, defaultValue, readOnly }: { label: string; type?: string; placeholder?: string; name: string; password?: boolean; required?: boolean; minLength?: number; autoComplete?: string; defaultValue?: string; readOnly?: boolean }) {
   return (
     <label className="field">
       <span>{label}</span>
-      {password ? <PasswordInput name={name} placeholder={placeholder} required={required} minLength={minLength} autoComplete={autoComplete} /> : <input name={name} type={type} placeholder={placeholder} required={required} minLength={minLength} autoComplete={autoComplete} />}
+      {password ? <PasswordInput name={name} placeholder={placeholder} required={required} minLength={minLength} autoComplete={autoComplete} /> : <input name={name} type={type} placeholder={placeholder} required={required} minLength={minLength} autoComplete={autoComplete} defaultValue={defaultValue} readOnly={readOnly} />}
     </label>
   );
 }

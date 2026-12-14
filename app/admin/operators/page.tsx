@@ -9,7 +9,7 @@ import { day } from "@/lib/format";
 const FILTERS = ["All", "Active", "Suspended"] as const;
 
 export default function OperatorsPage() {
-  const { operators, setStatus, operatorError, ready } = useAdmin();
+  const { operators, setStatus, role, operatorError, ready } = useAdmin();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [q, setQ] = useState("");
   const list = useMemo(() => operators.filter((o) => (filter === "All" || o.status === filter.toLowerCase()) && `${o.business} ${o.name} ${o.email} ${o.phone}`.toLowerCase().includes(q.toLowerCase())), [operators, filter, q]);
@@ -32,7 +32,7 @@ export default function OperatorsPage() {
                 <div><span className="pill">{o.status === "active" ? "Active" : "Suspended"}</span></div>
                 <div style={{ display: "flex", gap: 10 }}>
                   <Link className="linkbtn" href={`/admin/operators/${o.id}`}>View</Link>
-                  <button className="linkbtn" onClick={() => setStatus(o.id, o.status === "active" ? "suspended" : "active")}>{o.status === "active" ? "Suspend" : "Activate"}</button>
+                  {role === "super_admin" && <button className="linkbtn" onClick={() => setStatus(o.id, o.status === "active" ? "suspended" : "active")}>{o.status === "active" ? "Suspend" : "Activate"}</button>}
                 </div>
               </div>
             ))}

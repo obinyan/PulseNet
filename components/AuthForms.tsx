@@ -152,7 +152,7 @@ export function ResetPasswordForm() {
   );
 }
 
-export function SignupForm() {
+export function SignupForm({ invite = "" }: { invite?: string }) {
   useEndLiveDemo();
   const router = useRouter();
   const [error, setError] = useState("");
@@ -170,7 +170,7 @@ export function SignupForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           business: form.get("business"), name: form.get("name"), email: form.get("email"),
-          phone: form.get("phone"), password: form.get("password"),
+          phone: form.get("phone"), password: form.get("password"), invite: Boolean(invite),
         }),
       });
       const result = await response.json();
@@ -187,16 +187,17 @@ export function SignupForm() {
 
   return (
     <form onSubmit={submit}>
-      <h2 className="auth-title">Create your Account</h2>
-      <Field label="Business name" name="business" placeholder="Your business Ltd" required autoComplete="organization" />
+      <h2 className="auth-title">{invite ? "Join your team" : "Create your Account"}</h2>
+      {invite && <p className="hint" style={{ margin: "-8px 0 20px" }}>You were invited to a business on PulseNet. Create your login with this email to join it.</p>}
+      {!invite && <Field label="Business name" name="business" placeholder="Your business Ltd" required autoComplete="organization" />}
       <Field label="Full name" name="name" placeholder="Your name" required autoComplete="name" />
-      <Field label="Work email" name="email" type="email" placeholder="you@company.com" required autoComplete="email" />
+      <Field label="Work email" name="email" type="email" placeholder="you@company.com" required autoComplete="email" defaultValue={invite || undefined} readOnly={Boolean(invite)} />
       <Field label="Phone" name="phone" type="tel" placeholder="Phone number" autoComplete="tel" />
       <Field label="Password" name="password" placeholder="Create a password" password required minLength={8} autoComplete="new-password" />
       <div className="hint" style={{ margin: "-16px 0 24px" }}>Must be at least 8 characters</div>
       {error && <p className="err" role="alert">{error}</p>}
-      <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
-      <a className="btn ghost demo-btn" href="/demo">Try the live demo first</a>
+      <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account…" : invite ? "Join team" : "Create account"}</button>
+      {!invite && <a className="btn ghost demo-btn" href="/demo">Try the live demo first</a>}
       <div className="foot">Already have an account? <Link href="/login">Login</Link></div>
     </form>
   );

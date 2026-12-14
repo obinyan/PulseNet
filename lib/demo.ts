@@ -1,3 +1,4 @@
+import type { ActivityEntry } from "./activityLabels";
 // ─────────────────────────────────────────────────────────────────────────────
 // PulseNet DEMO MODE — a local stand-in for Supabase, for testing on your own computer.
 //
@@ -192,3 +193,77 @@ export function demoOperatorDetail(id: string) {
     ] : [],
   };
 }
+
+// Local testing: router health across businesses without Supabase.
+export function demoRouterHealth() {
+  const seed = demoStoreSeed();
+  const fresh = 15 * 60 * 1000;
+  const rows = seed.routers.map((r) => ({ r, opId: OPERATOR_ID }));
+  const extra = [
+    { id: "rt-x1", name: "Gate House", site: "Lekki Phase 1", brand: "MikroTik", status: "offline", users: 0, lastSeen: now - 3 * 3600000 - 20 * 60000, createdAt: ago(40), opId: "op-2" },
+    { id: "rt-x2", name: "Main Hall", site: "Ikeja", brand: "MikroTik", status: "online", users: 11, lastSeen: now - 2 * 60000, createdAt: ago(30), opId: "op-2" },
+    { id: "rt-x3", name: "Stall 12", site: "Kano Market", brand: "MikroTik", status: "offline", users: 0, lastSeen: null, createdAt: ago(3), opId: "op-4" },
+  ];
+  const opName = (id: string) => db.operators.find((o) => o.id === id);
+  const shape = (x: { id: string; name: string; site: string; brand: string; status: string; users: number; lastSeen: number | null; createdAt: number }, opId: string) => {
+    const health = !x.lastSeen ? "never" : x.status === "online" && now - x.lastSeen <= fresh ? "online" : "offline";
+    const o = opName(opId);
+    return { id: x.id, name: x.name, site: x.site, brand: x.brand, ip: "", users: health === "online" ? x.users : 0, lastSeen: x.lastSeen, createdAt: x.createdAt, health, business: { id: opId, name: (o?.business_name || "Unknown business") as string, suspended: o?.status === "suspended" } };
+  };
+  return [...rows.map(({ r, opId }) => shape(r as never, opId)), ...extra.filter((x) => opName(x.opId)).map((x) => shape(x, x.opId))];
+}
+
+// Local testing: activity log, support search and voucher lookup without Supabase.
+export function demoActivity(operator?: string | null): ActivityEntry[] {
+  const city = String(db.operators.find((o) => o.id === OPERATOR_ID)?.business_name || "CityLink WiFi");
+  const obi = String(db.operators.find((o) => o.id === "op-2")?.business_name || "Obi Hotspot Services");
+  const all = [
+    { id: 9, action: "voucher.disable", details: { name: "PN-3QK-7GD" }, by: "Tolu Adeyemi", at: now - 40 * 60000, businessId: OPERATOR_ID, business: city },
+    { id: 8, action: "plan.update", details: { name: "Daily Unlimited", changes: { price_kobo: [30000, 35000] } }, by: "Tolu Adeyemi", at: ago(0, 5), businessId: OPERATOR_ID, business: city },
+    { id: 7, action: "business.suspend", details: {}, by: "PulseNet Admin (PulseNet)", at: ago(1), businessId: "op-3", business: String(db.operators.find((o) => o.id === "op-3")?.business_name || "") },
+    { id: 6, action: "member.invite", details: { name: "kemi@citylink.ng", role: "agent" }, by: "Tolu Adeyemi", at: ago(2), businessId: OPERATOR_ID, business: city },
+    { id: 5, action: "vouchers.generate", details: { quantity: 12 }, by: "Tolu Adeyemi", at: ago(2, 3), businessId: OPERATOR_ID, business: city },
+    { id: 4, action: "plan.create", details: { name: "Weekend Pass" }, by: "Chiamaka Obi", at: ago(4), businessId: "op-2", business: obi },
+    { id: 3, action: "settings.update", details: { changes: { branding: true } }, by: "Chiamaka Obi", at: ago(6), businessId: "op-2", business: obi },
+    { id: 2, action: "router.create", details: {}, by: "Chiamaka Obi", at: ago(30), businessId: "op-2", business: obi },
+    { id: 1, action: "router.create", details: {}, by: "Tolu Adeyemi", at: ago(20), businessId: OPERATOR_ID, business: city },
+  ];
+  return all.filter((e) => !operator || e.businessId === operator);
+}
+
+export function demoSearch(query: string) {
+  const q = query.trim().toLowerCase();
+  const seed = demoStoreSeed();
+  const has = (...v: unknown[]) => v.some((x) => String(x ?? "").toLowerCase().includes(q));
+  const name = (id: string) => db.operators.find((o) => o.id === id)?.business_name || "";
+  if (q.length < 2) return { businesses: [], people: [], invites: [], vouchers: [], payments: [], routers: [] };
+  return {
+    businesses: db.operators.filter((o) => has(o.business_name, o.email, o.phone)).map((o) => ({ id: o.id, name: o.business_name, email: o.email, phone: o.phone, status: o.status })),
+    people: db.profiles.filter((p) => p.operator_id && has(p.full_name, (p as { email?: string }).email)).map((p) => ({ id: p.id, name: p.full_name, email: (p as { email?: string }).email || "", phone: "", role: p.role, status: p.status, businessId: p.operator_id, business: name(p.operator_id as string) })),
+    invites: seed.team.filter((t) => t.status === "invited" && has(t.email)).map((t) => ({ id: t.id, email: t.email, role: t.role, at: t.createdAt, businessId: OPERATOR_ID, business: name(OPERATOR_ID) })),
+    vouchers: seed.vouchers.filter((v) => String(v.code).toLowerCase() === q || (q.length >= 4 && String(v.code).toLowerCase().startsWith(q))).slice(0, 8).map((v) => ({ code: v.code, status: v.status, businessId: OPERATOR_ID, business: name(OPERATOR_ID) })),
+    payments: SAMPLE_PAYMENTS.filter((p) => has(p.reference)).map((p) => ({ id: p.id, reference: p.reference, amount: p.amount, status: p.status, at: p.createdAt, businessId: OPERATOR_ID, business: name(OPERATOR_ID) })),
+    routers: demoRouterHealth().filter((r) => has(r.name)).map((r) => ({ id: r.id, name: r.name, site: r.site, health: r.health, lastSeen: r.lastSeen, businessId: r.business.id, business: r.business.name })),
+  };
+}
+
+export function demoVoucher(code: string) {
+  const seed = demoStoreSeed();
+  const v = seed.vouchers.find((x) => x.code === code.trim().toUpperCase());
+  if (!v) return null;
+  const plan = seed.plans.find((p) => p.id === v.planId);
+  const batch = seed.batches.find((b) => b.id === v.batchId);
+  const agent = seed.agents.find((a) => a.batchId === v.batchId);
+  const session = SAMPLE_SESSIONS.find((s) => s.voucher === v.code);
+  const o = db.operators.find((x) => x.id === OPERATOR_ID);
+  return {
+    code: v.code, status: v.status, createdAt: v.createdAt, redeemedAt: session ? now - 2 * 3600000 : null, expiresAt: v.expiresAt ?? null,
+    business: o ? { id: o.id, name: o.business_name, status: o.status, phone: o.phone } : null,
+    plan: plan ? { name: plan.name, price: plan.price, duration: plan.duration, unit: plan.unit, speed: plan.speed, dataGb: plan.dataGb, devices: plan.devices, active: plan.active } : null,
+    batch: batch ? { name: batch.name, at: batch.createdAt } : null,
+    agent: agent ? { name: agent.name, phone: agent.phone } : null,
+    sessions: session ? [{ start: now - 2 * 3600000, stop: null, mac: "A4:5E:60:11:22:33", ip: session.ip, down: 1.2e9, up: 8.4e7, cause: null, router: session.router }] : [],
+    payments: [],
+  };
+}
+export const DEMO_OPERATOR_ID = OPERATOR_ID;

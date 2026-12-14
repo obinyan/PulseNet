@@ -4,17 +4,13 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Card, Stat } from "@/components/Cards";
 import { Empty } from "@/components/ui";
+import { describeActivity } from "@/lib/activityLabels";
 import { useAdmin } from "@/lib/admin-store";
 import type { OperatorDetail } from "@/lib/adminData";
 import { day, dur, money, when } from "@/lib/format";
 
 const ROLE: Record<string, string> = { owner: "Owner", staff: "Staff", agent: "Agent" };
 const SUB: Record<string, string> = { trial: "Free trial", active: "Active", past_due: "Payment overdue", cancelled: "Cancelled" };
-const ACTION: Record<string, string> = {
-  "router.create": "Added a router", "vouchers.generate": "Generated vouchers",
-  "business.suspend": "PulseNet suspended the business", "business.activate": "PulseNet reactivated the business",
-};
-const label = (a: string) => ACTION[a] || a.replace(/[._]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : "");
 
 function Line({ k, v }: { k: string; v: React.ReactNode }) {
@@ -23,7 +19,7 @@ function Line({ k, v }: { k: string; v: React.ReactNode }) {
 
 export default function BusinessDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { setStatus } = useAdmin();
+  const { setStatus, role } = useAdmin();
   const [d, setD] = useState<OperatorDetail | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,7 +60,7 @@ export default function BusinessDetailPage() {
             Joined {b.createdAt ? day(b.createdAt) : "—"}
           </p>
         </div>
-        <button className="btn inline ghost" disabled={busy} onClick={toggle}>{busy ? "Saving…" : b.status === "active" ? "Suspend business" : "Reactivate business"}</button>
+        {role === "super_admin" && <button className="btn inline ghost" disabled={busy} onClick={toggle}>{busy ? "Saving…" : b.status === "active" ? "Suspend business" : "Reactivate business"}</button>}
       </div>
       {error && <p className="err" role="alert">{error}</p>}
 
@@ -152,8 +148,9 @@ export default function BusinessDetailPage() {
           </Card>
 
           <Card title="Recent activity">
+            <p style={{ margin: "0 0 8px" }}><Link className="linkbtn" href={`/admin/activity?business=${b.id}`}>See all activity</Link></p>
             {d.activity.map((a) => (
-              <div className="pline" key={a.id}><span>{label(a.action)}{a.by ? <small className="muted"> · {a.by}</small> : null}</span><span className="muted" style={{ fontSize: 13 }}>{when(a.at)}</span></div>
+              <div className="pline" key={a.id}><span>{describeActivity(a)}{a.by ? <small className="muted"> · {a.by}</small> : null}</span><span className="muted" style={{ fontSize: 13 }}>{when(a.at)}</span></div>
             ))}
             {d.activity.length === 0 && <Empty>No activity recorded yet.</Empty>}
           </Card>

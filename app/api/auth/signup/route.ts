@@ -9,8 +9,10 @@ export async function POST(request: Request) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const phone = typeof body.phone === "string" ? body.phone.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    if (!business || !name || !email || password.length < 8) {
-      return NextResponse.json({ error: "Enter your business name, full name, valid email, and a password of at least 8 characters." }, { status: 400 });
+    // Invited team members join an existing business, so they give no business name.
+    const invite = body.invite === true;
+    if ((!business && !invite) || !name || !email || password.length < 8) {
+      return NextResponse.json({ error: invite ? "Enter your full name and a password of at least 8 characters." : "Enter your business name, full name, valid email, and a password of at least 8 characters." }, { status: 400 });
     }
 
     const supabase = await createSupabaseServerClient();
@@ -22,7 +24,8 @@ export async function POST(request: Request) {
       password,
       options: {
         emailRedirectTo: callbackUrl.toString(),
-        data: { business_name: business, full_name: name, phone },
+        // If no invite matches this email, the account still gets a business, named after the person.
+        data: { business_name: business || `${name}’s business`, full_name: name, phone },
       },
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });

@@ -11,6 +11,8 @@ const read = (): AData => { try { const j = JSON.parse(localStorage.getItem(KEY)
 
 type Ctx = AData & {
   ready: boolean;
+  /** super_admin can change things; support can look and help. */
+  role: "super_admin" | "support";
   operatorError: string;
   setStatus: (id: string, s: Operator["status"]) => Promise<void>;
   addPlan: (p: Omit<SubPlan, "id" | "createdAt" | "active">) => void;
@@ -21,7 +23,7 @@ type Ctx = AData & {
 const C = createContext<Ctx | null>(null);
 export const useAdmin = () => { const c = useContext(C); if (!c) throw new Error("useAdmin outside AdminProvider"); return c; };
 
-export function AdminProvider({ children }: { children: React.ReactNode }) {
+export function AdminProvider({ children, role = "super_admin" }: { children: React.ReactNode; role?: string }) {
   const [d, setD] = useState<AData>({ operators: [], plans: [] });
   const [ready, setReady] = useState(false);
   const [operatorError, setOperatorError] = useState("");
@@ -41,6 +43,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => { if (ready) { try { localStorage.setItem(KEY, JSON.stringify({ plans: d.plans })); } catch {} } }, [d.plans, ready]);
   const v: Ctx = {
+    role: role === "support" ? "support" : "super_admin",
     ...d, ready, operatorError,
     setStatus: async (id, status) => {
       setOperatorError("");

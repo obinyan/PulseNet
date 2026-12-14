@@ -8,5 +8,6 @@ export const SETTINGS_SECTIONS = [
   { slug: "voucher-format", label: "Voucher code format" },
   { slug: "billing", label: "Billing and subscription" },
   { slug: "security", label: "Password and security" },
+  { slug: "activity", label: "Activity log" },
   { slug: "export", label: "Data export" },
 ] as const;

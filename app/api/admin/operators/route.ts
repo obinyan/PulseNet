@@ -8,8 +8,8 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
     const { data: profile } = await supabase.from("profiles").select("role,status").eq("id", user.id).maybeSingle();
-    if (profile?.role !== "super_admin" || profile.status !== "active") {
-      return NextResponse.json({ error: "Super-admin access required." }, { status: 403 });
+    if ((profile?.role !== "super_admin" && profile?.role !== "support") || profile.status !== "active") {
+      return NextResponse.json({ error: "PulseNet staff access required." }, { status: 403 });
     }
 
     const [{ data: operators, error: operatorsError }, { data: owners, error: ownersError }] = await Promise.all([

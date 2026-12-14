@@ -196,3 +196,18 @@ a{color:inherit}
 .biz-chips span{font-size:12px}
 .pline{gap:12px}
 @media (max-width:520px){.biz-chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pill.health-offline{background:rgba(255,120,140,.3);border-color:rgba(255,160,175,.6)}
+.pill.health-never{background:rgba(255,200,90,.22);border-color:rgba(255,215,130,.55)}
+/* Admin phone menu: more items than fit, so it scrolls sideways */
+.admin-mnav{overflow-x:auto;justify-content:flex-start;gap:2px;scrollbar-width:none}
+.admin-mnav::-webkit-scrollbar{display:none}
+.admin-mnav>*{flex:none;min-width:66px}
+/* Admin support */
+.support-search{gap:10px;flex-wrap:nowrap}
+.support-search .fi{flex:1;min-width:0}
+.support-note{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:rgba(120,230,170,.16);border:1px solid rgba(150,240,190,.4);overflow-wrap:anywhere}
+.support-advice{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);font-weight:600}
+.support-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){.support-two{grid-template-columns:minmax(0,1fr);gap:0}}
+.support-sub{font:600 15px Inter,sans-serif;margin:18px 0 6px}
+@media (max-width:520px){.support-search{flex-wrap:wrap}.support-search .btn{width:100%}}
