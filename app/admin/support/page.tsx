@@ -107,7 +107,7 @@ export default function SupportPage() {
                 <Line k="Business" v={v.business ? <BizLink id={v.business.id} name={v.business.name} /> : "—"} />
                 <Line k="Business phone" v={v.business?.phone || "—"} />
                 <Line k="Plan" v={v.plan ? `${v.plan.name} · ${money(v.plan.price)}` : "—"} />
-                <Line k="Plan gives" v={v.plan ? `${dur(v.plan.duration, v.plan.unit as "hours" | "days")}, ${v.plan.speed} Mbps${v.plan.dataGb ? `, ${v.plan.dataGb} GB` : ""}, ${v.plan.devices} ${v.plan.devices === 1 ? "device" : "devices"}${v.plan.active ? "" : " (plan switched off)"}` : "—"} />
+                <Line k="Plan gives" v={v.plan ? `${dur(v.plan.duration, v.plan.unit)}, ${v.plan.speed} Mbps${v.plan.dataGb ? `, ${v.plan.dataGb} GB` : ""}, ${v.plan.devices} ${v.plan.devices === 1 ? "device" : "devices"}${v.plan.active ? "" : " (plan switched off)"}` : "—"} />
               </div>
               <div>
                 <Line k="Batch" v={v.batch ? `${v.batch.name || "Unnamed"} · ${when(v.batch.at)}` : "—"} />

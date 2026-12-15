@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { DEMO_MODE, SAMPLE_CUSTOMERS, SAMPLE_PAYMENTS, SAMPLE_SESSIONS, demoStoreSeed } from "./demo";
 import { DEMO_STORE_KEY, LIVE_DEMO_HOURS, isLiveDemoBrowser } from "./liveDemo";
 
+import type { BillingState } from "./billing";
 export * from "./storeTypes";
 import type { Router, Plan, VStatus, Voucher, Batch, Session, Customer, Payment, Agent, Member, Profile, Settings, PlanInput } from "./storeTypes";
 import { DEFAULT_SETTINGS } from "./storeTypes";
@@ -59,6 +60,8 @@ type Ctx = Data & {
   /** "server": a real account, saved in the database. "local": demo or local testing, saved in this browser. */
   mode: "server" | "local";
   role: "owner" | "staff" | "agent";
+  /** PulseNet subscription summary (real accounts only). */
+  billing: BillingState | null;
   syncError: string;
   clearSyncError: () => void;
   refresh: () => Promise<void>;
@@ -111,6 +114,7 @@ export function StoreProvider({ children, accountData = true }: { children: Reac
   const [sample, setSample] = useState(false);
   const [mode, setMode] = useState<"server" | "local">("local");
   const [role, setRole] = useState<Ctx["role"]>("owner");
+  const [billing, setBilling] = useState<BillingState | null>(null);
   const [lists, setLists] = useState<ServerLists>(NO_LISTS);
   const [syncError, setSyncError] = useState("");
   const storeKey = useRef(KEY);
@@ -125,6 +129,7 @@ export function StoreProvider({ children, accountData = true }: { children: Reac
       setData({ ...EMPTY, ...body.data });
       setLists({ sessions: body.sessions || [], customers: body.customers || [], payments: body.payments || [] });
       setRole(body.role || "owner");
+      setBilling(body.billing || null);
     } catch (error) {
       setSyncError((error as Error).message || "Could not load your data.");
     }
@@ -206,7 +211,7 @@ export function StoreProvider({ children, accountData = true }: { children: Reac
     return batch;
   };
   const value: Ctx = {
-    ...data, ready, mode, role, syncError, clearSyncError: () => setSyncError(""), refresh,
+    ...data, ready, mode, role, billing, syncError, clearSyncError: () => setSyncError(""), refresh,
     sessions: mode === "server" ? lists.sessions : (ready && sample ? SAMPLE_SESSIONS : []) as Session[],
     customers: mode === "server" ? lists.customers : (ready && sample ? SAMPLE_CUSTOMERS : []) as Customer[],
     payments: mode === "server" ? lists.payments : (ready && sample ? SAMPLE_PAYMENTS : []) as Payment[],

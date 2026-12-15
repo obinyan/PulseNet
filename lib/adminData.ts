@@ -1,4 +1,5 @@
 import { ACTIVITY_GROUPS } from "./activityLabels";
+import { effectiveOf, mapInvoice, mapPlan, type BillingPlan, type PlatformBillingSettings } from "./billing";
 
 // Server-side data for the PulseNet platform admin (super_admin and support).
 // Row-level security lets platform staff read every business; router secrets are never read here.
@@ -44,8 +45,8 @@ export async function loadOperatorDetail(db: Db, id: string) {
     db.from("routers").select("id,name,site,brand,status,users_online,last_seen_at,public_ip,created_at").eq("operator_id", id).order("created_at", { ascending: true }),
     db.from("plans").select("id,name,price_kobo,duration_value,duration_unit,speed_mbps,data_cap_gb,active").eq("operator_id", id).order("price_kobo", { ascending: true }),
     db.from("payments").select("id,reference,gateway,amount_kobo,method,status,paid_at,created_at").eq("operator_id", id).order("created_at", { ascending: false }).limit(10),
-    db.from("subscriptions").select("plan_id,status,renews_at,updated_at").eq("operator_id", id).maybeSingle(),
-    db.from("invoices").select("id,number,amount_kobo,status,issued_at,paid_at").eq("operator_id", id).order("issued_at", { ascending: false }).limit(10),
+    db.from("subscriptions").select("plan_id,status,renews_at,cycle,updated_at").eq("operator_id", id).maybeSingle(),
+    db.from("invoices").select("*").eq("operator_id", id).order("issued_at", { ascending: false }).limit(10),
     db.from("audit_logs").select("id,user_id,action,details,created_at").eq("operator_id", id).order("created_at", { ascending: false }).limit(15),
   ]);
   [summary, people, invites, routers, plans, payments, sub, invoices, activity].forEach((r) => check(r.error));
@@ -55,6 +56,8 @@ export async function loadOperatorDetail(db: Db, id: string) {
     const p = await db.from("subscription_plans").select("name,price_kobo").eq("id", sub.data.plan_id).maybeSingle();
     planName = p.data ? `${p.data.name} (₦${naira(p.data.price_kobo).toLocaleString("en-NG")}/month)` : "";
   }
+  const grace = await db.from("platform_settings").select("grace_days").eq("id", true).maybeSingle();
+  const graceDays = Number(grace.data?.grace_days ?? 7);
   const names = new Map(((people.data || []) as Row[]).map((p) => [p.id, p.full_name || p.email]));
   const owner = ((people.data || []) as Row[]).find((p) => p.role === "owner");
   const s = (summary.data || {}) as Row;
@@ -86,8 +89,8 @@ export async function loadOperatorDetail(db: Db, id: string) {
     payments: ((payments.data || []) as Row[]).map((p) => ({
       id: p.id, reference: p.reference, gateway: p.gateway, amount: naira(p.amount_kobo), method: p.method, status: p.status, at: ms(p.paid_at || p.created_at),
     })),
-    subscription: sub.data ? { plan: planName, status: sub.data.status, renewsAt: ms(sub.data.renews_at) } : null,
-    invoices: ((invoices.data || []) as Row[]).map((i) => ({ id: i.id, number: i.number, amount: naira(i.amount_kobo), status: i.status, issuedAt: ms(i.issued_at), paidAt: ms(i.paid_at) })),
+    subscription: sub.data ? { plan: planName, planId: (sub.data.plan_id || null) as string | null, status: sub.data.status as string, cycle: (sub.data.cycle || "monthly") as string, renewsAt: ms(sub.data.renews_at), effective: effectiveOf(sub.data.status, ms(sub.data.renews_at), graceDays) } : null,
+    invoices: ((invoices.data || []) as Row[]).map(mapInvoice),
     activity: ((activity.data || []) as Row[]).map((a) => ({ id: a.id, action: a.action, details: a.details, by: names.get(a.user_id) || "", at: ms(a.created_at) })),
   };
 }
@@ -209,4 +212,99 @@ export function voucherAdvice(v: VoucherLookup) {
   if (v.plan && !v.plan.active) return "The plan behind this voucher is switched off, which can stop it working. The business can switch the plan back on.";
   if (v.status === "active") return "This voucher is in use. If it is in use on another device, the plan's device limit may be stopping a second login.";
   return "This voucher is unused and should work. Check the customer is typing it exactly, and that the router is online.";
+}
+
+// ---------------------------------------------------------------- Payments overview
+export async function loadPaymentsOverview(db: Db) {
+  const { data, error } = await db.rpc("admin_payments_overview");
+  check(error);
+  const c = ((data || {}) as Row).customers || {};
+  const p = ((data || {}) as Row).pulsenet || {};
+  const sum = (x: Row | undefined) => ({ amount: naira(x?.kobo), count: Number(x?.count || 0) });
+  const tried = Number(c.tried_30d || 0);
+  return {
+    customers: {
+      today: sum(c.today), week: sum(c.week), month: sum(c.month), prevMonth: naira(c.prev_month),
+      failed30d: Number(c.failed_30d || 0), pending: Number(c.pending || 0),
+      failRate: tried ? Number(c.failed_30d || 0) / tried : 0, fees30d: naira(c.fees_30d),
+      daily: ((c.daily || []) as Row[]).map((d) => ({ day: String(d.day).slice(0, 10), amount: naira(d.kobo), count: Number(d.count || 0) })),
+      top: ((c.top || []) as Row[]).map((t) => ({ id: t.id as string, name: (t.name || "Unnamed business") as string, amount: naira(t.kobo), count: Number(t.count || 0) })),
+      methods: Object.fromEntries(Object.entries((c.methods || {}) as Row).map(([k, v]) => [k, naira(v)])) as Record<string, number>,
+      recent: ((c.recent || []) as Row[]).map((r) => ({ id: r.id as string, reference: r.reference as string, amount: naira(r.amount_kobo), status: r.status as string, method: (r.method || "") as string, gateway: (r.gateway || "") as string, at: ms(r.at), businessId: r.operator_id as string, business: (r.business || "") as string })),
+    },
+    pulsenet: {
+      monthly: naira(p.monthly_kobo),
+      byStatus: { trial: 0, active: 0, past_due: 0, cancelled: 0, ...((p.by_status || {}) as Record<string, number>) },
+      noSubscription: Number(p.no_subscription || 0),
+      byPlan: ((p.by_plan || []) as Row[]).map((x) => ({ name: x.name as string, price: naira(x.price_kobo), active: Number(x.active || 0), trial: Number(x.trial || 0) })),
+      invoices: Object.fromEntries(Object.entries((p.invoices || {}) as Row).map(([k, v]) => [k, { count: Number(v.count || 0), amount: naira(v.kobo) }])) as Record<string, { count: number; amount: number }>,
+      paid30d: naira(p.paid_30d_kobo),
+      trialsEnding: ((p.trials_ending || []) as Row[]).map((t) => ({ id: t.id as string, name: t.name as string, at: ms(t.renews_at) })),
+      overdue: ((p.overdue || []) as Row[]).map((t) => ({ id: t.id as string, name: t.name as string, plan: (t.plan || "") as string, amount: naira(t.price_kobo), since: ms(t.renews_at) })),
+      recentInvoices: ((p.recent_invoices || []) as Row[]).map((i) => ({ id: i.id as string, number: i.number as string, amount: naira(i.amount_kobo), status: i.status as string, issuedAt: ms(i.issued_at), paidAt: ms(i.paid_at), businessId: i.operator_id as string, business: (i.business || "") as string })),
+    },
+  };
+}
+export type PaymentsOverview = Awaited<ReturnType<typeof loadPaymentsOverview>>;
+
+// ---------------------------------------------------------------- PulseNet plans and billing settings
+
+export async function loadBillingAdmin(db: Db): Promise<{ plans: BillingPlan[]; settings: PlatformBillingSettings }> {
+  const [plans, settings] = await Promise.all([
+    db.from("subscription_plans").select("*").order("sort_order", { ascending: true }),
+    db.from("platform_settings").select("*").eq("id", true).maybeSingle(),
+  ]);
+  check(plans.error); check(settings.error);
+  const s = (settings.data || {}) as Row;
+  return {
+    plans: ((plans.data || []) as Row[]).map(mapPlan),
+    settings: { trialDays: Number(s.trial_days ?? 14), graceDays: Number(s.grace_days ?? 7), trialPlanCode: String(s.trial_plan_code || "growth"), onlineFeePercent: Number(s.online_fee_percent || 0), bankDetails: String(s.bank_details || "") },
+  };
+}
+
+const int = (v: unknown, min: number, max: number) => { const n = Number(v); return Number.isInteger(n) && n >= min && n <= max ? n : null; };
+const limit = (v: unknown) => (v === null || v === "" || v === undefined ? null : int(v, 1, 100000));
+
+export async function runBillingAdmin(db: Db, action: string, p: Row) {
+  await requirePlatform(db, true);
+  switch (action) {
+    case "savePlan": {
+      const name = String(p.name || "").trim().slice(0, 40);
+      const price = Number(p.price), yearly = p.yearlyPrice === "" || p.yearlyPrice == null ? null : Number(p.yearlyPrice);
+      if (!name) throw new AdminError("Enter a plan name.");
+      if (!(price >= 0)) throw new AdminError("Enter a monthly price of 0 or more.");
+      if (yearly !== null && !(yearly >= 0)) throw new AdminError("Enter a yearly price of 0 or more, or leave it empty.");
+      const row = {
+        name, price_kobo: Math.round(price * 100), yearly_price_kobo: yearly === null ? null : Math.round(yearly * 100),
+        routers_limit: limit(p.routers), team_limit: limit(p.team), agents_limit: limit(p.agents), sms_credits: int(p.sms, 0, 100000) ?? 0,
+        features: (Array.isArray(p.features) ? p.features : String(p.features || "").split("\n")).map((f: unknown) => String(f).trim()).filter(Boolean).slice(0, 12),
+      };
+      const res = p.id
+        ? await db.from("subscription_plans").update(row).eq("id", p.id).select("*").maybeSingle()
+        : await db.from("subscription_plans").insert({ ...row, code: `plan-${Date.now().toString(36)}`, sort_order: 50, active: true }).select("*").maybeSingle();
+      check(res.error);
+      if (!res.data) throw new AdminError("This plan wasn’t saved.", 403);
+      return { plan: mapPlan(res.data) };
+    }
+    case "togglePlan": {
+      const res = await db.from("subscription_plans").update({ active: Boolean(p.active) }).eq("id", p.id).select("id").maybeSingle();
+      check(res.error); return {};
+    }
+    case "saveSettings": {
+      const trial = int(p.trialDays, 0, 90), grace = int(p.graceDays, 0, 60), fee = Number(p.onlineFeePercent);
+      if (trial === null) throw new AdminError("Trial length must be 0 to 90 days.");
+      if (grace === null) throw new AdminError("Grace period must be 0 to 60 days.");
+      if (!(fee >= 0 && fee <= 20)) throw new AdminError("The online sales fee must be between 0% and 20%.");
+      const res = await db.from("platform_settings").update({ trial_days: trial, grace_days: grace, online_fee_percent: Math.round(fee * 100) / 100, bank_details: String(p.bankDetails || "").slice(0, 500), trial_plan_code: String(p.trialPlanCode || "growth"), updated_at: new Date().toISOString() }).eq("id", true).select("id").maybeSingle();
+      check(res.error);
+      if (!res.data) throw new AdminError("Settings weren’t saved.", 403);
+      return {};
+    }
+    // One business's subscription
+    case "markPaid": { const r = await db.rpc("admin_mark_invoice_paid", { p_invoice: p.invoiceId, p_method: p.method || "transfer", p_reference: p.reference || null }); check(r.error); return {}; }
+    case "voidInvoice": { const r = await db.rpc("admin_void_invoice", { p_invoice: p.invoiceId }); check(r.error); return {}; }
+    case "extend": { const r = await db.rpc("admin_extend_subscription", { p_operator: p.operatorId, p_days: Number(p.days) }); check(r.error); return {}; }
+    case "setPlan": { const r = await db.rpc("admin_set_subscription", { p_operator: p.operatorId, p_plan: p.planId, p_status: p.status }); check(r.error); return {}; }
+    default: throw new AdminError("Unknown action.");
+  }
 }

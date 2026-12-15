@@ -1,4 +1,5 @@
 import type { ActivityEntry } from "./activityLabels";
+import { sampleBilling } from "./billing";
 // ─────────────────────────────────────────────────────────────────────────────
 // PulseNet DEMO MODE — a local stand-in for Supabase, for testing on your own computer.
 //
@@ -185,8 +186,13 @@ export function demoOperatorDetail(id: string) {
     routers: sample ? seed.routers.map((r) => ({ id: r.id, name: r.name, site: r.site, brand: r.brand, status: r.status, users: r.users, lastSeen: r.lastSeen, ip: "", createdAt: r.createdAt })) : [],
     plans: sample ? seed.plans.map((p) => ({ id: p.id, name: p.name, price: p.price, duration: p.duration, unit: p.unit, speed: p.speed, dataGb: p.dataGb, active: p.active })) : [],
     payments: sample ? SAMPLE_PAYMENTS.map((p) => ({ id: p.id, reference: p.reference, gateway: "paystack", amount: p.amount, method: p.method.toLowerCase(), status: p.status, at: p.createdAt })) : [],
-    subscription: { plan: "Starter (₦5,000/month)", status: id === "op-4" ? "trial" : "active", renewsAt: now + 12 * DAY },
-    invoices: sample ? [{ id: "in-1", number: "PN-2026-0012", amount: 5000, status: "paid", issuedAt: ago(18), paidAt: ago(17) }] : [],
+    subscription: id === "op-4"
+      ? { plan: "Growth (₦15,000/month)", planId: "sp-growth", status: "trial", cycle: "monthly", renewsAt: now + 4 * DAY, effective: "trial" as const }
+      : { plan: "Starter (₦5,000/month)", planId: "sp-starter", status: "active", cycle: "monthly", renewsAt: now + 12 * DAY, effective: "active" as const },
+    invoices: sample
+      ? [{ id: "in-2", number: "PN-2026-0015", amount: 15000, status: "open" as const, issuedAt: ago(1), paidAt: null, planId: "sp-growth", cycle: "monthly", method: null, reference: null },
+         { id: "in-1", number: "PN-2026-0012", amount: 5000, status: "paid" as const, issuedAt: ago(18), paidAt: ago(17), planId: "sp-starter", cycle: "monthly", method: "transfer", reference: "GTB-4471" }]
+      : [],
     activity: sample ? [
       { id: 2, action: "vouchers.generate", details: { quantity: 12 }, by: "Tolu Adeyemi", at: ago(2) },
       { id: 1, action: "router.create", details: {}, by: "Tolu Adeyemi", at: ago(20) },
@@ -267,3 +273,49 @@ export function demoVoucher(code: string) {
   };
 }
 export const DEMO_OPERATOR_ID = OPERATOR_ID;
+
+// Local testing: the admin payments overview without Supabase.
+export function demoPaymentsOverview() {
+  const name = (id: string) => String(db.operators.find((o) => o.id === id)?.business_name || "");
+  // A steady month of sales for two businesses, plus the sample payments.
+  const pays = [
+    ...SAMPLE_PAYMENTS.map((p) => ({ ...p, businessId: OPERATOR_ID })),
+    ...Array.from({ length: 30 }, (_, i) => ({ id: `dp-${i}`, reference: `PSK_d${(1000 + i * 37).toString(16)}`, customer: "", plan: "", amount: [350, 1500, 100, 350, 5000][i % 5] * (1 + (i % 3)), method: i % 4 ? "Card" : "Transfer", status: i % 11 === 5 ? "failed" : "successful", createdAt: now - (i + 1) * DAY + (i % 7) * 3600000, businessId: i % 3 ? OPERATOR_ID : "op-2" })),
+  ];
+  const ok = pays.filter((p) => p.status === "successful");
+  const since = (days: number) => ok.filter((p) => p.createdAt >= now - days * DAY);
+  const total = (l: typeof ok) => ({ amount: l.reduce((t, p) => t + p.amount, 0), count: l.length });
+  const lagosDay = (t: number) => new Date(t + 3600000).toISOString().slice(0, 10);
+  const days = Array.from({ length: 30 }, (_, i) => lagosDay(now - (29 - i) * DAY));
+  const month = since(30);
+  const byBiz = new Map<string, { amount: number; count: number }>();
+  month.forEach((p) => { const b = byBiz.get(p.businessId) || { amount: 0, count: 0 }; b.amount += p.amount; b.count += 1; byBiz.set(p.businessId, b); });
+  const tried = pays.filter((p) => p.status !== "pending" && p.createdAt >= now - 30 * DAY);
+  return {
+    customers: {
+      today: total(since(1)), week: total(since(7)), month: total(month), prevMonth: 41200,
+      failed30d: tried.filter((p) => p.status === "failed").length, pending: pays.filter((p) => p.status === "pending").length,
+      failRate: tried.length ? tried.filter((p) => p.status === "failed").length / tried.length : 0, fees30d: 0,
+      daily: days.map((d) => { const l = ok.filter((p) => lagosDay(p.createdAt) === d); return { day: d, amount: l.reduce((t, p) => t + p.amount, 0), count: l.length }; }),
+      top: Array.from(byBiz.entries()).sort((a, b) => b[1].amount - a[1].amount).map(([id, v]) => ({ id, name: name(id), ...v })),
+      methods: month.reduce((m, p) => ({ ...m, [p.method.toLowerCase()]: (m[p.method.toLowerCase()] || 0) + p.amount }), {} as Record<string, number>),
+      recent: pays.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 25).map((p) => ({ id: p.id, reference: p.reference, amount: p.amount, status: p.status, method: p.method.toLowerCase(), gateway: "paystack", at: p.createdAt, businessId: p.businessId, business: name(p.businessId) })),
+    },
+    pulsenet: {
+      monthly: 20000, byStatus: { trial: 1, active: 2, past_due: 1, cancelled: 0 }, noSubscription: 0,
+      byPlan: [{ name: "Starter", price: 5000, active: 1, trial: 1 }, { name: "Growth", price: 15000, active: 1, trial: 0 }, { name: "Pro", price: 35000, active: 0, trial: 0 }],
+      invoices: { paid: { count: 5, amount: 55000 }, open: { count: 1, amount: 5000 } }, paid30d: 20000,
+      trialsEnding: [{ id: "op-4", name: name("op-4"), at: now + 4 * DAY }],
+      overdue: [{ id: "op-3", name: name("op-3"), plan: "Starter", amount: 5000, since: now - 9 * DAY }],
+      recentInvoices: [
+        { id: "in-3", number: "PN-2026-0014", amount: 5000, status: "open", issuedAt: now - 9 * DAY, paidAt: null, businessId: "op-3", business: name("op-3") },
+        { id: "in-2", number: "PN-2026-0013", amount: 15000, status: "paid", issuedAt: now - 12 * DAY, paidAt: now - 12 * DAY, businessId: "op-2", business: name("op-2") },
+        { id: "in-1", number: "PN-2026-0012", amount: 5000, status: "paid", issuedAt: ago(18), paidAt: ago(17), businessId: OPERATOR_ID, business: name(OPERATOR_ID) },
+      ],
+    },
+  };
+}
+
+// Local testing: PulseNet plans and billing settings for the admin, kept in memory.
+const demoBillingAdmin = { plans: sampleBilling().plans, settings: { trialDays: 14, graceDays: 7, trialPlanCode: "growth", onlineFeePercent: 0, bankDetails: "PlugNet Enterprise · Example Bank · 0123456789" } };
+export function getDemoBillingAdmin() { return demoBillingAdmin; }

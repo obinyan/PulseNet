@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Card, Stat } from "@/components/Cards";
+import { SubscriptionCard } from "@/components/admin/SubscriptionCard";
 import { Empty } from "@/components/ui";
 import { describeActivity } from "@/lib/activityLabels";
 import { useAdmin } from "@/lib/admin-store";
@@ -10,7 +11,6 @@ import type { OperatorDetail } from "@/lib/adminData";
 import { day, dur, money, when } from "@/lib/format";
 
 const ROLE: Record<string, string> = { owner: "Owner", staff: "Staff", agent: "Agent" };
-const SUB: Record<string, string> = { trial: "Free trial", active: "Active", past_due: "Payment overdue", cancelled: "Cancelled" };
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : "");
 
 function Line({ k, v }: { k: string; v: React.ReactNode }) {
@@ -94,7 +94,7 @@ export default function BusinessDetailPage() {
             </div>
             <p className="muted" style={{ fontSize: 13, margin: "10px 0 12px" }}>{vTotal} vouchers in {t.batches} {t.batches === 1 ? "batch" : "batches"} · {t.agents} {t.agents === 1 ? "agent" : "agents"}</p>
             {d.plans.map((p) => (
-              <div className="pline" key={p.id}><span>{p.name} <small className="muted">· {dur(p.duration, p.unit as "hours" | "days")}, {p.speed} Mbps{p.dataGb ? `, ${p.dataGb} GB` : ""}{p.active ? "" : " · off"}</small></span><span>{money(p.price)}</span></div>
+              <div className="pline" key={p.id}><span>{p.name} <small className="muted">· {dur(p.duration, p.unit)}, {p.speed} Mbps{p.dataGb ? `, ${p.dataGb} GB` : ""}{p.active ? "" : " · off"}</small></span><span>{money(p.price)}</span></div>
             ))}
             {d.plans.length === 0 && <Empty>No plans created yet.</Empty>}
           </Card>
@@ -122,20 +122,7 @@ export default function BusinessDetailPage() {
             <Line k="Country" v={b.country} />
           </Card>
 
-          <Card title="PulseNet subscription">
-            {d.subscription ? (
-              <>
-                <Line k="Plan" v={d.subscription.plan || "No plan chosen"} />
-                <Line k="Status" v={SUB[d.subscription.status] || d.subscription.status} />
-                <Line k="Renews" v={d.subscription.renewsAt ? day(d.subscription.renewsAt) : "—"} />
-              </>
-            ) : <Empty>No subscription yet.</Empty>}
-            {d.invoices.length > 0 && (
-              <div style={{ marginTop: 10 }}>
-                {d.invoices.map((i) => <div className="pline" key={i.id}><span>{i.number} <small className="muted">· {i.issuedAt ? day(i.issuedAt) : ""}</small></span><span>{money(i.amount)} · {cap(i.status)}</span></div>)}
-              </div>
-            )}
-          </Card>
+          <SubscriptionCard d={d} canEdit={role === "super_admin"} onChanged={load} />
 
           <Card title={`Team (${d.team.length})`}>
             {d.team.map((m) => (

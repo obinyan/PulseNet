@@ -211,3 +211,45 @@ a{color:inherit}
 @media (max-width:760px){.support-two{grid-template-columns:minmax(0,1fr);gap:0}}
 .support-sub{font:600 15px Inter,sans-serif;margin:18px 0 6px}
 @media (max-width:520px){.support-search{flex-wrap:wrap}.support-search .btn{width:100%}}
+/* Admin payments */
+.pay-top{padding:6px 0 10px;border-bottom:1px solid rgba(255,255,255,.12)}
+.pay-top:last-of-type{border-bottom:0}
+.pay-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.pay-bar span{display:block;height:100%;border-radius:3px;background:rgba(255,255,255,.75)}
+.pay-warn,.pay-note{margin:12px 0 0;padding:10px 14px;border-radius:12px;font-size:13px;background:rgba(255,200,90,.16);border:1px solid rgba(255,215,130,.45)}
+.pay-note{margin:0 0 16px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22)}
+.pill.pay-failed,.pill.inv-open{background:rgba(255,120,140,.3);border-color:rgba(255,160,175,.6)}
+.pill.pay-pending{background:rgba(255,200,90,.22);border-color:rgba(255,215,130,.55)}
+/* Billing */
+.bill-status{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);margin-bottom:6px}
+.bill-status .pill{align-self:flex-start}
+.bill-status span:not(.pill){font-size:13px}
+.bill-due{background:rgba(255,200,90,.16);border-color:rgba(255,215,130,.5)}
+.bill-locked{background:rgba(255,120,140,.2);border-color:rgba(255,160,175,.6)}
+.bill-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.bill-plan{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06)}
+.bill-plan.on{border-color:rgba(255,255,255,.7);background:rgba(255,255,255,.12)}
+.bill-plan .btn{margin-top:auto}
+.bill-price{font:700 24px Inter,sans-serif;margin:4px 0 6px}
+.bill-price span{font-size:13px;font-weight:400}
+.bill-features{margin:6px 0 10px;padding-left:18px;font-size:13px;line-height:1.6}
+.bill-bank{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.1);white-space:pre-wrap;font-weight:600}
+.bill-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:10px 16px;border-radius:14px;font-size:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25)}
+.bill-banner.bill-due{background:rgba(255,200,90,.18)}
+.bill-banner.bill-locked{background:rgba(255,120,140,.25)}
+.bill-banner a{margin-left:auto;font-weight:600;color:inherit}
+.sub-actions{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.sub-row{display:flex;gap:8px;flex-wrap:wrap}
+.sub-row .fi{flex:1;min-width:120px;height:40px}
+/* Plan templates */
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tpl{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;font:400 14px Inter,sans-serif;cursor:pointer}
+.tpl:hover,.tpl:focus-visible{background:rgba(255,255,255,.15)}
+.tpl b{font-size:16px}
+.tpl small{opacity:.85;margin-top:4px}
+.tpl-row{display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(0,1.4fr) 130px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.tpl-row input[type=checkbox]{width:20px;height:20px}
+.tpl-row .fi{height:40px}
+.tpl-spec{font-size:13px}
+.tpl-price{display:flex;align-items:center;gap:6px}
+@media (max-width:640px){.tpl-row{grid-template-columns:auto 1fr 110px}.tpl-spec{grid-column:2/4;order:3}}

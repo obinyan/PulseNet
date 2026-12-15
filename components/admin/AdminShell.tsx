@@ -11,6 +11,7 @@ const NAV = [
   { label: "Overview", href: "/admin", icon: "overview" },
   { label: "Operators", href: "/admin/operators", icon: "customers" },
   { label: "Routers", href: "/admin/routers", icon: "routers" },
+  { label: "Payments", href: "/admin/payments", icon: "payments" },
   { label: "Activity", href: "/admin/activity", icon: "reports" },
   { label: "Support", href: "/admin/support", icon: "search" },
   { label: "Subscription plans", href: "/admin/plans", icon: "plans" },
@@ -18,8 +19,7 @@ const NAV = [
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const { role } = useAdmin();
-  // Support staff do not manage PulseNet's own subscription plans.
-  const nav = NAV.filter((n) => role === "super_admin" || n.href !== "/admin/plans");
+  const nav = NAV; void role;
   const path = usePathname();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => { const on = () => setScrolled(window.scrollY > 4); on(); window.addEventListener("scroll", on, { passive: true }); return () => window.removeEventListener("scroll", on); }, []);

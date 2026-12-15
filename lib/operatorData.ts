@@ -1,8 +1,9 @@
 // Server-side: read and change a hotspot business's data in Supabase.
 // Every query runs as the signed-in person, so the database's row-level security decides
 // what they may see or change (owner, staff or agent of their own business only).
+import { mapBillingState, mapInvoice, mapPlan, type BillingState, type MyBilling } from "./billing";
 import type { Agent, Batch, Customer, Member, Payment, Plan, Profile, Router, Session, Settings, Voucher } from "./storeTypes";
-import { DEFAULT_SETTINGS } from "./storeTypes";
+import { DEFAULT_SETTINGS, unitOf } from "./storeTypes";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
@@ -30,7 +31,7 @@ export const toRouter = (r: Row, secret = ""): Router => ({
   lastSeen: ms(r.last_seen_at), createdAt: ms(r.created_at) || Date.now(),
 });
 export const toPlan = (p: Row): Plan => ({
-  id: p.id, name: p.name, price: naira(p.price_kobo), duration: Number(p.duration_value), unit: p.duration_unit === "hours" ? "hours" : "days",
+  id: p.id, name: p.name, price: naira(p.price_kobo), duration: Number(p.duration_value), unit: unitOf(p.duration_unit),
   speed: Number(p.speed_mbps), dataGb: p.data_cap_gb == null ? null : Number(p.data_cap_gb), devices: Number(p.devices || 1),
   active: Boolean(p.active), createdAt: ms(p.created_at) || Date.now(),
 });
@@ -38,7 +39,7 @@ const toVoucher = (v: Row): Voucher => ({ code: v.code, planId: v.plan_id, batch
 const toBatch = (b: Row): Batch => ({ id: b.id, name: b.name, planId: b.plan_id, qty: Number(b.quantity), createdAt: ms(b.created_at) || Date.now() });
 const planRow = (p: Omit<Plan, "id" | "createdAt" | "active">) => ({
   name: String(p.name || "").trim(), price_kobo: kobo(p.price), duration_value: Math.max(1, Math.round(Number(p.duration))),
-  duration_unit: p.unit === "hours" ? "hours" : "days", speed_mbps: Math.max(1, Math.round(Number(p.speed))),
+  duration_unit: unitOf(p.unit), speed_mbps: Math.max(1, Math.round(Number(p.speed))),
   data_cap_gb: p.dataGb ? Number(p.dataGb) : null, devices: Math.max(1, Math.round(Number(p.devices || 1))),
 });
 
@@ -126,8 +127,16 @@ export async function loadOperatorData(db: Db) {
     country: operator?.country || "Nigeria", currency: operator?.currency || "NGN", timezone: operator?.timezone || "Africa/Lagos", address: operator?.address || "",
   };
 
+  // Agents don't see PulseNet billing; owners and staff get a summary for the dashboard banner.
+  let billing: BillingState | null = null;
+  if (who.role !== "agent") {
+    const b = await db.rpc("my_billing");
+    if (!b.error && b.data) billing = mapBillingState(b.data);
+  }
+
   return {
     role: who.role,
+    billing,
     data: {
       routers: routers.map((r: Row) => toRouter(r, secrets[r.id])),
       plans: plans.map(toPlan),
@@ -282,4 +291,33 @@ export async function runOperatorAction(db: Db, action: string, p: Row) {
     default:
       throw Object.assign(new Error("Unknown action."), { status: 400 });
   }
+}
+
+
+/** The business's Billing page: where it stands, usage, PulseNet's plans and its invoices. */
+export async function loadMyBilling(db: Db): Promise<MyBilling> {
+  const who = await me(db);
+  if (who.role === "agent") throw Object.assign(new Error("Only the business owner and staff can see billing."), { status: 403 });
+  const [b, plans, invoices] = await Promise.all([
+    db.rpc("my_billing"),
+    db.from("subscription_plans").select("*").eq("active", true).order("sort_order", { ascending: true }),
+    who.role === "owner" ? db.from("invoices").select("*").eq("operator_id", who.operatorId).order("issued_at", { ascending: false }).limit(24) : Promise.resolve({ data: [], error: null }),
+  ]);
+  fail(b.error); fail(plans.error); fail(invoices.error);
+  const d = b.data as Row;
+  return {
+    ...mapBillingState(d),
+    usage: { routers: Number(d.usage?.routers || 0), team: Number(d.usage?.team || 0), agents: Number(d.usage?.agents || 0) },
+    trialDays: Number(d.trial_days || 14), graceDays: Number(d.grace_days || 7), bankDetails: String(d.bank_details || ""),
+    plans: ((plans.data || []) as Row[]).map(mapPlan),
+    invoices: ((invoices.data || []) as Row[]).map(mapInvoice),
+  };
+}
+
+/** Owner picks a plan: an invoice is created for them to pay. */
+export async function choosePlan(db: Db, planId: string, cycle: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(planId))) throw Object.assign(new Error("Choose a plan."), { status: 400 });
+  const { data, error } = await db.rpc("choose_plan", { p_plan: planId, p_cycle: cycle === "yearly" ? "yearly" : "monthly" });
+  fail(error, error && /Only the business owner/.test(error.message || "") ? "Only the business owner can choose a plan." : undefined);
+  return { invoiceId: data as string };
 }

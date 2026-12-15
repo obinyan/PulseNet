@@ -8,6 +8,7 @@ export const ACTIVITY_GROUPS: { id: string; label: string; actions: string[] }[]
   { id: "vouchers", label: "Vouchers", actions: ["vouchers.generate", "voucher.disable", "voucher.enable", "voucher.update"] },
   { id: "team", label: "Team and agents", actions: ["member.invite", "invite.cancel", "member.update", "agent.create", "agent.update", "agent.delete"] },
   { id: "settings", label: "Business and settings", actions: ["business.update", "settings.update", "gateway.update"] },
+  { id: "billing", label: "Billing", actions: ["billing.choose_plan", "billing.invoice_paid", "billing.invoice_void", "billing.extended", "billing.trial_extended", "billing.plan_set"] },
   { id: "admin", label: "PulseNet staff", actions: ["business.suspend", "business.activate", "support.password_reset"] },
 ];
 
@@ -70,6 +71,12 @@ export function describeActivity(a: Pick<ActivityEntry, "action" | "details">) {
     case "gateway.update": return "Changed payment gateway keys";
     case "business.suspend": return "PulseNet suspended the business";
     case "business.activate": return "PulseNet reactivated the business";
+    case "billing.choose_plan": return `Chose the${name} plan${d.cycle === "yearly" ? ", yearly" : ""}; invoice created`;
+    case "billing.invoice_paid": return `PulseNet confirmed payment of invoice${name}`;
+    case "billing.invoice_void": return `PulseNet cancelled invoice${name}`;
+    case "billing.extended": return `PulseNet extended the subscription by ${d.days ?? ""} days`;
+    case "billing.trial_extended": return `PulseNet extended the free trial by ${d.days ?? ""} days`;
+    case "billing.plan_set": return `PulseNet set the plan to${name}${d.status ? ` (${String(d.status).replace("_", " ")})` : ""}`;
     case "support.password_reset": return `PulseNet support sent a password reset to${d.email ? ` ${d.email}` : " a team member"}`;
     default: return a.action.replace(/[._]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
   }

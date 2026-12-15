@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { DEFAULT_SETTINGS } from "@/lib/storeTypes";
+import { DEFAULT_SETTINGS, unitOf } from "@/lib/storeTypes";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,7 +17,7 @@ export async function GET(_request: Request, { params }: { params: { routerKey: 
     const { logoPath, faviconPath: _favicon, ...raw } = (data.branding || {}) as Record<string, unknown>;
     const branding = { ...DEFAULT_SETTINGS.branding, ...raw, logo: (logoPath as string | null) ?? null, favicon: null };
     const plans = ((data.plans || []) as PortalPlan[]).map((p) => ({
-      id: p.id, name: p.name, price: p.price_kobo / 100, duration: p.duration_value, unit: p.duration_unit === "hours" ? "hours" : "days",
+      id: p.id, name: p.name, price: p.price_kobo / 100, duration: p.duration_value, unit: unitOf(p.duration_unit),
       speed: p.speed_mbps ?? 0, dataGb: p.data_cap_gb, devices: 1, active: true,
     }));
     return NextResponse.json({ branding, plans }, { headers: { "Cache-Control": "no-store" } });

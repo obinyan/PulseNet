@@ -5,7 +5,7 @@ import { useAdmin } from "@/lib/admin-store";
 import { day, money } from "@/lib/format";
 
 export default function AdminOverview() {
-  const { operators, plans, ready, operatorError } = useAdmin();
+  const { operators, ready, operatorError } = useAdmin();
   const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
   const sys: [string, string][] = [["RADIUS server", "Not connected"], ["Database", "Connected to Supabase Auth"], ["Background worker", "Not connected"], ["Payment gateway", "Not connected"]];
   return (
@@ -24,7 +24,7 @@ export default function AdminOverview() {
           {operators.length === 0 && <Empty>{ready ? "No operators yet. They appear here when someone signs up." : "Loading operators…"}</Empty>}
         </Card>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <Card title="Platform revenue"><div className="st" style={{ font: "700 26px Inter,sans-serif" }}>{money(0)}</div><div className="muted" style={{ fontSize: 13, marginTop: 4 }}>No subscriptions yet · {plans.length} {plans.length === 1 ? "plan" : "plans"} defined</div></Card>
+          <Card title="Platform revenue"><div className="st" style={{ font: "700 26px Inter,sans-serif" }}>{money(0)}</div><div className="muted" style={{ fontSize: 13, marginTop: 4 }}>See Payments → PulseNet income</div></Card>
           <Card title="System status">
             {sys.map(([n, s]) => <div className="pline" key={n}><span className="muted">{n}</span><span>{s}</span></div>)}
             <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>Business data connection is still being wired to the database.</p>

@@ -1,6 +1,8 @@
 // Shared shapes and defaults for the hotspot dashboard (used by the browser store and the server).
 export type Router = { id: string; name: string; site: string; brand: string; secret: string; status: "online" | "offline"; users: number; lastSeen: number | null; createdAt: number };
-export type Plan = { id: string; name: string; price: number; duration: number; unit: "hours" | "days"; speed: number; dataGb: number | null; devices: number; active: boolean; createdAt: number };
+export type PlanUnit = "minutes" | "hours" | "days";
+export const unitOf = (u: unknown): PlanUnit => (u === "minutes" || u === "hours" ? u : "days");
+export type Plan = { id: string; name: string; price: number; duration: number; unit: PlanUnit; speed: number; dataGb: number | null; devices: number; active: boolean; createdAt: number };
 export type VStatus = "unused" | "active" | "used" | "expired" | "disabled";
 export type Voucher = { code: string; planId: string; batchId: string; status: VStatus; createdAt: number; expiresAt?: number | null };
 export type Batch = { id: string; name: string; planId: string; qty: number; createdAt: number };
