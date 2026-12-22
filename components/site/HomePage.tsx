@@ -5,7 +5,7 @@ import { BackToTop } from "./BackToTop";
 
 const link = (url: string | undefined) => url || "#";
 
-function Logo({ size = 30 }: { size?: number }) {
+export function Logo({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={Math.round((size * 165) / 190)} viewBox="0 0 190 165" fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M7 72H45L78 7L108 158L138 72H183" />

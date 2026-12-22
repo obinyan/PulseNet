@@ -5,6 +5,7 @@ import { Icon, PulseIcon } from "./icons";
 import { MAIN_NAV, MANAGE_NAV, SETTINGS_NAV } from "@/lib/nav";
 import { useSearch } from "./SearchProvider";
 import { SignOutButton } from "./SignOutButton";
+import PlugAI from "./PlugAI";
 
 type Item = { label: string; href: string; icon: string };
 
@@ -22,7 +23,8 @@ export function Sidebar() {
       {MAIN_NAV.map(link)}
       <div className="navlabel">MANAGE</div>
       {MANAGE_NAV.map(link)}
-      <div style={{ flex: 1, minHeight: 56 }} />
+      <div style={{ flex: 1, minHeight: 24 }} />
+      <PlugAI />
       {link(SETTINGS_NAV)}
       <SignOutButton />
     </aside>

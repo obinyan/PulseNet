@@ -195,6 +195,7 @@ export function SignupForm({ invite = "" }: { invite?: string }) {
       <Field label="Phone" name="phone" type="tel" placeholder="Phone number" autoComplete="tel" />
       <Field label="Password" name="password" placeholder="Create a password" password required minLength={8} autoComplete="new-password" />
       <div className="hint" style={{ margin: "-16px 0 24px" }}>Must be at least 8 characters</div>
+      <p className="hint" style={{ margin: "-12px 0 20px", lineHeight: 1.5 }}>By creating an account you agree to the <Link href="/terms" style={{ textDecoration: "underline" }}>Terms of use</Link> and confirm you have read the <Link href="/privacy" style={{ textDecoration: "underline" }}>Privacy policy</Link>.</p>
       {error && <p className="err" role="alert">{error}</p>}
       <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account…" : invite ? "Join team" : "Create account"}</button>
       {!invite && <a className="btn ghost demo-btn" href="/demo">Try the live demo first</a>}

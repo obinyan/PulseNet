@@ -15,8 +15,8 @@ export const PLANS: { id: string; name: string; price: string | null; period: st
 export const COMPANY_LINKS = [
   { label: "About", url: "" },
   { label: "Contact", url: SITE_EMAIL ? `mailto:${SITE_EMAIL}` : "" },
-  { label: "Privacy policy", url: "" },
-  { label: "Terms", url: "" },
+  { label: "Privacy policy", url: "/privacy" },
+  { label: "Terms", url: "/terms" },
 ];
 
 // Social profiles: paste the full link for each.
