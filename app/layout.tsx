@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { EmailLinkHandler } from "@/components/EmailLinkHandler";
 
-export const metadata: Metadata = { title: "PulseNet", description: "Hotspot management platform" };
+export const metadata: Metadata = {
+  title: "PulseNet",
+  description: "Hotspot management platform",
+  icons: { icon: [{ url: "/pulsenet-icon.svg", type: "image/svg+xml" }, { url: "/pulsenet-icon.png", type: "image/png" }], apple: "/pulsenet-icon-180.png" },
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
