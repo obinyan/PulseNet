@@ -23,3 +23,13 @@ Supabase Auth and profile creation are connected. The business dashboards still 
 - `/admin`: super-admin sign-in and admin dashboard
 - `/dashboard`: operator dashboard
 - `/portal/<router id>`: customer hotspot login preview
+
+## Prices (run 0012_pricing.sql after 0011)
+
+| Plan | Routers | Monthly | Yearly (12 months for the price of 10) |
+|---|---|---|---|
+| Starter | 2 | ₦10,000 | ₦100,000 |
+| Growth | 10 | ₦25,000 | ₦250,000 |
+| Pro | 30 | ₦50,000 | ₦500,000 |
+
+Every new business gets a 14-day free trial on Growth and 7 days' grace after a missed payment. The fee on online voucher sales stays at 0% for now (planned: 1% later).

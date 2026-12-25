@@ -76,9 +76,9 @@ export const EFFECTIVE_LABEL: Record<Effective, string> = { trial: "Free trial",
 /** Shown in the live demo and local testing, where there is no database. */
 export function sampleBilling(now = Date.now()): MyBilling {
   const plans: BillingPlan[] = [
-    { id: "sp-starter", code: "starter", name: "Starter", price: 5000, yearlyPrice: 50000, routers: 2, team: 2, agents: 3, sms: 0, features: ["Vouchers and plans", "Customer login page", "Basic reports"], active: true, sort: 1 },
-    { id: "sp-growth", code: "growth", name: "Growth", price: 15000, yearlyPrice: 150000, routers: 10, team: 5, agents: 15, sms: 50, features: ["Everything in Starter", "Online payments on the login page", "Exports", "Custom branding", "Email alerts"], active: true, sort: 2 },
-    { id: "sp-pro", code: "pro", name: "Pro", price: 35000, yearlyPrice: 350000, routers: 30, team: 15, agents: null, sms: 200, features: ["Everything in Growth", "SMS alerts", "Priority support", "Advanced reports"], active: true, sort: 3 },
+    { id: "sp-starter", code: "starter", name: "Starter", price: 10000, yearlyPrice: 100000, routers: 2, team: 2, agents: 3, sms: 0, features: ["Vouchers and plans", "Customer login page", "Basic reports"], active: true, sort: 1 },
+    { id: "sp-growth", code: "growth", name: "Growth", price: 25000, yearlyPrice: 250000, routers: 10, team: 5, agents: 15, sms: 50, features: ["Everything in Starter", "Online payments on the login page", "Exports", "Custom branding", "Email alerts"], active: true, sort: 2 },
+    { id: "sp-pro", code: "pro", name: "Pro", price: 50000, yearlyPrice: 500000, routers: 30, team: 15, agents: null, sms: 200, features: ["Everything in Growth", "SMS alerts", "Priority support", "Advanced reports"], active: true, sort: 3 },
   ];
   const g = plans[1];
   return {

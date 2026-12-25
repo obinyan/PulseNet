@@ -5,6 +5,8 @@ import { Icon, PulseIcon } from "./icons";
 import { MAIN_NAV, MANAGE_NAV, SETTINGS_NAV } from "@/lib/nav";
 import { useSearch } from "./SearchProvider";
 import { SignOutButton } from "./SignOutButton";
+import { IdCardIcon } from "./IdCardIcon";
+import { ACCOUNTS_URL } from "@/lib/plugnet-id";
 import PlugAI from "./PlugAI";
 
 type Item = { label: string; href: string; icon: string };
@@ -26,6 +28,7 @@ export function Sidebar() {
       <div style={{ flex: 1, minHeight: 24 }} />
       <PlugAI />
       {link(SETTINGS_NAV)}
+      <a href={`${ACCOUNTS_URL}/account`} target="_blank" rel="noopener noreferrer" className="nav"><IdCardIcon size={20} />PlugNet ID</a>
       <SignOutButton />
     </aside>
   );

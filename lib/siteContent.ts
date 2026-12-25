@@ -7,9 +7,9 @@ export const SITE_EMAIL = "";
 
 // Set a price (e.g. "₦10,000") to show it. Leave null and the card shows "Coming soon".
 export const PLANS: { id: string; name: string; price: string | null; period: string; blurb: string; cta: "signup" | "contact"; featured?: boolean }[] = [
-  { id: "starter", name: "Starter", price: null, period: "per month", blurb: "For a single hotspot location.", cta: "signup" },
-  { id: "growth", name: "Growth", price: null, period: "per month", blurb: "For several locations and a sales team.", cta: "signup", featured: true },
-  { id: "network", name: "Network", price: null, period: "per month", blurb: "For estates, campuses and large sites.", cta: "contact" },
+  { id: "starter", name: "Starter", price: "₦10,000", period: "per month", blurb: "Up to 2 routers. For a single hotspot location. 14-day free trial.", cta: "signup" },
+  { id: "growth", name: "Growth", price: "₦25,000", period: "per month", blurb: "Up to 10 routers, for several locations and a sales team. 14-day free trial.", cta: "signup", featured: true },
+  { id: "pro", name: "Pro", price: "₦50,000", period: "per month", blurb: "Up to 30 routers, for estates, campuses and large sites. 14-day free trial.", cta: "signup" },
 ];
 
 export const COMPANY_LINKS = [

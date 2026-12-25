@@ -187,11 +187,11 @@ export function demoOperatorDetail(id: string) {
     plans: sample ? seed.plans.map((p) => ({ id: p.id, name: p.name, price: p.price, duration: p.duration, unit: p.unit, speed: p.speed, dataGb: p.dataGb, active: p.active })) : [],
     payments: sample ? SAMPLE_PAYMENTS.map((p) => ({ id: p.id, reference: p.reference, gateway: "paystack", amount: p.amount, method: p.method.toLowerCase(), status: p.status, at: p.createdAt })) : [],
     subscription: id === "op-4"
-      ? { plan: "Growth (₦15,000/month)", planId: "sp-growth", status: "trial", cycle: "monthly", renewsAt: now + 4 * DAY, effective: "trial" as const }
-      : { plan: "Starter (₦5,000/month)", planId: "sp-starter", status: "active", cycle: "monthly", renewsAt: now + 12 * DAY, effective: "active" as const },
+      ? { plan: "Growth (₦25,000/month)", planId: "sp-growth", status: "trial", cycle: "monthly", renewsAt: now + 4 * DAY, effective: "trial" as const }
+      : { plan: "Starter (₦10,000/month)", planId: "sp-starter", status: "active", cycle: "monthly", renewsAt: now + 12 * DAY, effective: "active" as const },
     invoices: sample
-      ? [{ id: "in-2", number: "PN-2026-0015", amount: 15000, status: "open" as const, issuedAt: ago(1), paidAt: null, planId: "sp-growth", cycle: "monthly", method: null, reference: null },
-         { id: "in-1", number: "PN-2026-0012", amount: 5000, status: "paid" as const, issuedAt: ago(18), paidAt: ago(17), planId: "sp-starter", cycle: "monthly", method: "transfer", reference: "GTB-4471" }]
+      ? [{ id: "in-2", number: "PN-2026-0015", amount: 25000, status: "open" as const, issuedAt: ago(1), paidAt: null, planId: "sp-growth", cycle: "monthly", method: null, reference: null },
+         { id: "in-1", number: "PN-2026-0012", amount: 10000, status: "paid" as const, issuedAt: ago(18), paidAt: ago(17), planId: "sp-starter", cycle: "monthly", method: "transfer", reference: "GTB-4471" }]
       : [],
     activity: sample ? [
       { id: 2, action: "vouchers.generate", details: { quantity: 12 }, by: "Tolu Adeyemi", at: ago(2) },
@@ -302,15 +302,15 @@ export function demoPaymentsOverview() {
       recent: pays.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 25).map((p) => ({ id: p.id, reference: p.reference, amount: p.amount, status: p.status, method: p.method.toLowerCase(), gateway: "paystack", at: p.createdAt, businessId: p.businessId, business: name(p.businessId) })),
     },
     pulsenet: {
-      monthly: 20000, byStatus: { trial: 1, active: 2, past_due: 1, cancelled: 0 }, noSubscription: 0,
-      byPlan: [{ name: "Starter", price: 5000, active: 1, trial: 1 }, { name: "Growth", price: 15000, active: 1, trial: 0 }, { name: "Pro", price: 35000, active: 0, trial: 0 }],
-      invoices: { paid: { count: 5, amount: 55000 }, open: { count: 1, amount: 5000 } }, paid30d: 20000,
+      monthly: 35000, byStatus: { trial: 1, active: 2, past_due: 1, cancelled: 0 }, noSubscription: 0,
+      byPlan: [{ name: "Starter", price: 10000, active: 1, trial: 1 }, { name: "Growth", price: 25000, active: 1, trial: 0 }, { name: "Pro", price: 50000, active: 0, trial: 0 }],
+      invoices: { paid: { count: 5, amount: 110000 }, open: { count: 1, amount: 10000 } }, paid30d: 35000,
       trialsEnding: [{ id: "op-4", name: name("op-4"), at: now + 4 * DAY }],
-      overdue: [{ id: "op-3", name: name("op-3"), plan: "Starter", amount: 5000, since: now - 9 * DAY }],
+      overdue: [{ id: "op-3", name: name("op-3"), plan: "Starter", amount: 10000, since: now - 9 * DAY }],
       recentInvoices: [
-        { id: "in-3", number: "PN-2026-0014", amount: 5000, status: "open", issuedAt: now - 9 * DAY, paidAt: null, businessId: "op-3", business: name("op-3") },
-        { id: "in-2", number: "PN-2026-0013", amount: 15000, status: "paid", issuedAt: now - 12 * DAY, paidAt: now - 12 * DAY, businessId: "op-2", business: name("op-2") },
-        { id: "in-1", number: "PN-2026-0012", amount: 5000, status: "paid", issuedAt: ago(18), paidAt: ago(17), businessId: OPERATOR_ID, business: name(OPERATOR_ID) },
+        { id: "in-3", number: "PN-2026-0014", amount: 10000, status: "open", issuedAt: now - 9 * DAY, paidAt: null, businessId: "op-3", business: name("op-3") },
+        { id: "in-2", number: "PN-2026-0013", amount: 25000, status: "paid", issuedAt: now - 12 * DAY, paidAt: now - 12 * DAY, businessId: "op-2", business: name("op-2") },
+        { id: "in-1", number: "PN-2026-0012", amount: 10000, status: "paid", issuedAt: ago(18), paidAt: ago(17), businessId: OPERATOR_ID, business: name(OPERATOR_ID) },
       ],
     },
   };
