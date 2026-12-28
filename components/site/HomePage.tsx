@@ -57,7 +57,7 @@ export function HomePage() {
           <nav className="pn-nav" aria-label="Main">
               <Link href="/" className="pn-brand" aria-label="PulseNet home"><Logo />PulseNet</Link>
               <div className="pn-nav-links">
-                <a href="#" className="active">Home</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a>
+                <a href="#" className="active">Home</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><Link href="/tools">Free tools</Link><a href="#contact">Contact</a>
               </div>
               <div className="pn-nav-actions">
                 <Link href="/login" className="pn-nav-signin">Sign in</Link>
@@ -190,7 +190,7 @@ export function HomePage() {
           </div>
           <div className="pn-wrap pn-footer-grid">
             <div><span className="pn-brand"><Logo />PulseNet</span><p>Wi-Fi billing and hotspot management for growing businesses.</p></div>
-            <nav aria-label="Product"><b>Product</b><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><Link href="/demo">Live demo</Link></nav>
+            <nav aria-label="Product"><b>Product</b><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><Link href="/demo">Live demo</Link><Link href="/tools">Free tools</Link></nav>
             <nav aria-label="Company"><b>Company</b>{COMPANY_LINKS.map((item) => <a key={item.label} href={link(item.url)}>{item.label}</a>)}<Link href="/login">Sign in</Link></nav>
             <div>
               <b>Join our newsletter</b>
